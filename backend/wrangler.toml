@@ -1,0 +1,18 @@
+name = "edgevault-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "edgevault-db"
+database_id = "7a097767-729e-4b0b-b6ed-ebfacddf1d36"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "95b0cd4808fa439da55ef9f2f45a8fe6"
+
+[vars]
+SESSION_TTL_SECONDS = "604800"
+B2_REGION = "us-west-004"
