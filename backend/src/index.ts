@@ -122,6 +122,15 @@ function getStorageProvider(env: Env): StorageProvider {
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url), path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request, env) });
+  if (request.method === "GET" && path.startsWith("/s/")) {
+    const token = path.slice(3);
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return fail("Share link is invalid or expired.",404);
+    const tokenHash = hex(await sha256(token));
+    const share = await env.EDGEVAULT_DB.prepare("SELECT f.object_key,f.name FROM share_links s JOIN files f ON f.id=s.file_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND f.status='uploaded' LIMIT 1").bind(tokenHash,now()).first<{object_key:string,name:string}>();
+    if (!share) return fail("Share link is invalid or expired.",404);
+    const download = await getStorageProvider(env).presign("GET",share.object_key);
+    return Response.redirect(download.url,302);
+  }
   if (request.method === "GET" && path === "/health") {
     const db = await env.EDGEVAULT_DB.prepare("SELECT 1 AS ok").first<{ok:number}>();
     await env.EDGEVAULT_KV.put("edgevault:health:last_check", now(), { expirationTtl: 3600 });
@@ -220,6 +229,17 @@ async function handle(request: Request, env: Env): Promise<Response> {
     await env.EDGEVAULT_DB.prepare("INSERT INTO files (id,user_id,bucket_id,name,object_key,size_bytes,content_type,status,created_at) VALUES (?,?,?,?,?,?,?,'pending',?)").bind(id,auth.user.id,bucket.id,body.name,objectKey,body.sizeBytes,body.contentType,now()).run();
     await audit(env,auth.user.id,"file.upload.presign",{fileId:id,bucketId:bucket.id,sizeBytes:body.sizeBytes},request);
     return json({file:{id,name:body.name,sizeBytes:body.sizeBytes,status:"pending"},upload:signed},201);
+  }
+  if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/share")) {
+    const id = path.split("/")[3];
+    const file = await env.EDGEVAULT_DB.prepare("SELECT id FROM files WHERE id=? AND user_id=? AND status='uploaded'").bind(id,auth.user.id).first<{id:string}>();
+    if (!file) return fail("Uploaded file not found.",404);
+    const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const tokenHash = hex(await sha256(token));
+    const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+    await env.EDGEVAULT_DB.prepare("INSERT INTO share_links (id,file_id,user_id,token_hash,expires_at,created_at) VALUES (?,?,?,?,?,?)").bind(uuid(),id,auth.user.id,tokenHash,expiresAt,now()).run();
+    await audit(env,auth.user.id,"file.share.create",{fileId:id,expiresAt},request);
+    return json({shareUrl:`${url.origin}/s/${token}`,expiresAt},201);
   }
   if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/complete")) {
     const id=path.split("/")[3];
