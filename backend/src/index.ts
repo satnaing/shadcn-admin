@@ -306,7 +306,9 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers=cors(request,env);
     try {
-      const response=await handle(request,env);
+      const handled=await handle(request,env);
+      // Redirect responses have immutable headers; clone before applying shared headers.
+      const response=new Response(handled.body,{status:handled.status,statusText:handled.statusText,headers:new Headers(handled.headers)});
       headers.forEach((v,k)=>response.headers.set(k,v));
       response.headers.set("x-content-type-options","nosniff");
       response.headers.set("referrer-policy","no-referrer");
