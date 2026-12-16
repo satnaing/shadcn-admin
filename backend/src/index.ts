@@ -31,9 +31,10 @@ async function hmac(key: Uint8Array, value: string) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(value)));
 }
 function hex(bytes: Uint8Array) { return [...bytes].map(x => x.toString(16).padStart(2, "0")).join(""); }
+const PBKDF2_ITERATIONS = 100_000; // Cloudflare Workers WebCrypto maximum
 async function passwordHash(password: string, salt = crypto.getRandomValues(new Uint8Array(16))) {
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, key, 256);
   return `pbkdf2$${b64url(salt)}$${b64url(new Uint8Array(bits))}`;
 }
 async function verifyPassword(password: string, stored: string) {
