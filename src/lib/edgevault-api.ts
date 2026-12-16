@@ -32,6 +32,7 @@ export const storageApi = {
   files: (token: string, bucketId?: string) => edgeVaultRequest<{ items: StoredFile[] }>(`/v1/files${bucketId ? `?bucketId=${encodeURIComponent(bucketId)}` : ''}`, { token }),
   presignUpload: (token: string, bucketId: string, file: File) => edgeVaultRequest<PresignedUpload>('/v1/files/presign-upload', { method: 'POST', token, body: JSON.stringify({ bucketId, name: file.name, contentType: file.type || 'application/octet-stream', sizeBytes: file.size }) }),
   completeUpload: (token: string, fileId: string) => edgeVaultRequest<{ id: string; status: string; sizeBytes: number }>(`/v1/files/${encodeURIComponent(fileId)}/complete`, { method: 'POST', token }),
+  createShareLink: (token: string, fileId: string) => edgeVaultRequest<{ shareUrl: string; expiresAt: string }>(`/v1/files/${encodeURIComponent(fileId)}/share`, { method: 'POST', token }),
   presignDownload: (token: string, fileId: string) => edgeVaultRequest<{ file: { id: string; name: string }; download: { url: string; method: string; expiresIn: number } }>(`/v1/files/${encodeURIComponent(fileId)}/presign-download`, { method: 'POST', token }),
   deleteFile: (token: string, fileId: string) => edgeVaultRequest<{ ok: boolean }>(`/v1/files/${encodeURIComponent(fileId)}`, { method: 'DELETE', token }),
 };
