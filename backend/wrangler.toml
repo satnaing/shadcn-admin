@@ -4,13 +4,13 @@ compatibility_date = "2026-12-16"
 workers_dev = true
 
 [[d1_databases]]
-binding = "DB"
+binding = "EDGEVAULT_DB"
 database_name = "edgevault-db"
 database_id = "7a097767-729e-4b0b-b6ed-ebfacddf1d36"
 migrations_dir = "migrations"
 
 [[kv_namespaces]]
-binding = "KV"
+binding = "EDGEVAULT_KV"
 id = "95b0cd4808fa439da55ef9f2f45a8fe6"
 
 [vars]
