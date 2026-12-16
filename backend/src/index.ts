@@ -41,7 +41,7 @@ async function verifyPassword(password: string, stored: string) {
   return actual === stored;
 }
 async function createSession(env: Env, userId: string) {
-  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   const tokenHash = hex(await sha256(token));
   const id = uuid();
   const ttl = Math.min(Math.max(Number(env.SESSION_TTL_SECONDS || 604800), 300), 2592000);
@@ -50,7 +50,7 @@ async function createSession(env: Env, userId: string) {
   return { token, expiresIn: ttl };
 }
 async function authenticate(request: Request, env: Env): Promise<AuthContext | null> {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const tokenHash = hex(await sha256(token));
   const row = await env.EDGEVAULT_DB.prepare("SELECT s.id AS session_id,u.id,u.email,u.password_hash,u.role,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? LIMIT 1")
@@ -65,8 +65,8 @@ async function authenticate(request: Request, env: Env): Promise<AuthContext | n
   }
   return null;
 }
-function safeEmail(value: unknown) { return typeof value === "string" && value.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value); }
-function safeName(value: unknown) { return typeof value === "string" && value.length > 0 && value.length <= 120 && !/[\\x00-\\x1f\\x7f]/.test(value); }
+function safeEmail(value: unknown) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function safeName(value: unknown) { return typeof value === "string" && value.length > 0 && value.length <= 120 && !/[\x00-\x1f\x7f]/.test(value); }
 function cors(request: Request, env: Env) {
   const origin = request.headers.get("origin") || "";
   const allowed = (env.CORS_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
@@ -115,7 +115,7 @@ function getStorageProvider(env: Env): StorageProvider {
   return new BackblazeB2Provider(env);
 }
 async function handle(request: Request, env: Env): Promise<Response> {
-  const url = new URL(request.url), path = url.pathname.replace(/\\/+$/, "") || "/";
+  const url = new URL(request.url), path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request, env) });
   if (request.method === "GET" && path === "/health") {
     const db = await env.EDGEVAULT_DB.prepare("SELECT 1 AS ok").first<{ok:number}>();
