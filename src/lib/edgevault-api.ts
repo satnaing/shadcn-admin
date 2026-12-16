@@ -31,6 +31,7 @@ export const storageApi = {
   createBucket: (token: string, name: string) => edgeVaultRequest<StorageBucket>('/v1/buckets', { method: 'POST', token, body: JSON.stringify({ name }) }),
   files: (token: string, bucketId?: string) => edgeVaultRequest<{ items: StoredFile[] }>(`/v1/files${bucketId ? `?bucketId=${encodeURIComponent(bucketId)}` : ''}`, { token }),
   presignUpload: (token: string, bucketId: string, file: File) => edgeVaultRequest<PresignedUpload>('/v1/files/presign-upload', { method: 'POST', token, body: JSON.stringify({ bucketId, name: file.name, contentType: file.type || 'application/octet-stream', sizeBytes: file.size }) }),
+  uploadFile: (token: string, fileId: string, file: File) => edgeVaultRequest<{ ok: boolean; status: string }>(`/v1/files/${encodeURIComponent(fileId)}/upload`, { method: 'PUT', token, headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file }),
   completeUpload: (token: string, fileId: string) => edgeVaultRequest<{ id: string; status: string; sizeBytes: number }>(`/v1/files/${encodeURIComponent(fileId)}/complete`, { method: 'POST', token }),
   createShareLink: (token: string, fileId: string) => edgeVaultRequest<{ shareUrl: string; expiresAt: string }>(`/v1/files/${encodeURIComponent(fileId)}/share`, { method: 'POST', token }),
   presignDownload: (token: string, fileId: string) => edgeVaultRequest<{ file: { id: string; name: string }; download: { url: string; method: string; expiresIn: number } }>(`/v1/files/${encodeURIComponent(fileId)}/presign-download`, { method: 'POST', token }),
