@@ -2,6 +2,9 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 export type EdgeVaultUser = { id: string; email: string; role: 'owner' | 'admin' | 'user' };
 export type AuthResponse = { user: EdgeVaultUser; token: string; expiresIn: number };
 export type DashboardSummary = { buckets: number; files: number; storageBytes: number };
+export type StorageBucket = { id: string; name: string; provider: string; status: string; created_at: string };
+export type StoredFile = { id: string; bucket_id: string; name: string; object_key: string; size_bytes: number; content_type: string; status: string; created_at: string };
+export type PresignedUpload = { file: { id: string; name: string; sizeBytes: number; status: string }; upload: { url: string; method: string; headers: Record<string, string>; expiresIn: number } };
 export async function edgeVaultRequest<T>(path: string, options: RequestInit & { token?: string } = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
@@ -20,4 +23,13 @@ export const authApi = {
 };
 export const dashboardApi = {
   summary: (token: string) => edgeVaultRequest<DashboardSummary>('/v1/dashboard/summary', { token }),
+};
+export const storageApi = {
+  buckets: (token: string) => edgeVaultRequest<{ items: StorageBucket[] }>('/v1/buckets', { token }),
+  createBucket: (token: string, name: string) => edgeVaultRequest<StorageBucket>('/v1/buckets', { method: 'POST', token, body: JSON.stringify({ name }) }),
+  files: (token: string, bucketId?: string) => edgeVaultRequest<{ items: StoredFile[] }>(`/v1/files${bucketId ? `?bucketId=${encodeURIComponent(bucketId)}` : ''}`, { token }),
+  presignUpload: (token: string, bucketId: string, file: File) => edgeVaultRequest<PresignedUpload>('/v1/files/presign-upload', { method: 'POST', token, body: JSON.stringify({ bucketId, name: file.name, contentType: file.type || 'application/octet-stream', sizeBytes: file.size }) }),
+  completeUpload: (token: string, fileId: string) => edgeVaultRequest<{ id: string; status: string; sizeBytes: number }>(`/v1/files/${encodeURIComponent(fileId)}/complete`, { method: 'POST', token }),
+  presignDownload: (token: string, fileId: string) => edgeVaultRequest<{ file: { id: string; name: string }; download: { url: string; method: string; expiresIn: number } }>(`/v1/files/${encodeURIComponent(fileId)}/presign-download`, { method: 'POST', token }),
+  deleteFile: (token: string, fileId: string) => edgeVaultRequest<{ ok: boolean }>(`/v1/files/${encodeURIComponent(fileId)}`, { method: 'DELETE', token }),
 };
