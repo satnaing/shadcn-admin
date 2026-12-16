@@ -1,0 +1,206 @@
+export interface Env {
+  DB: D1Database;
+  KV: KVNamespace;
+  SETUP_TOKEN?: string;
+  SESSION_TTL_SECONDS?: string;
+  CORS_ORIGIN?: string;
+  B2_ENDPOINT?: string;
+  B2_REGION?: string;
+  B2_BUCKET?: string;
+  B2_KEY_ID?: string;
+  B2_APPLICATION_KEY?: string;
+}
+type User = { id: string; email: string; password_hash: string; role: string; created_at: string };
+type AuthContext = { user: User; sessionId: string };
+const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
+const fail = (message: string, status = 400) => json({ error: { message } }, status);
+const now = () => new Date().toISOString();
+const uuid = () => crypto.randomUUID();
+const enc = new TextEncoder();
+const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+const fromB64url = (value: string) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)), c => c.charCodeAt(0));
+async function sha256(value: string) { return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(value))); }
+async function hmac(key: ArrayBuffer | Uint8Array, value: string) {
+  const k = await crypto.subtle.importKey("raw", key instanceof Uint8Array ? key : new Uint8Array(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(value)));
+}
+function hex(bytes: Uint8Array) { return [...bytes].map(x => x.toString(16).padStart(2, "0")).join(""); }
+async function passwordHash(password: string, salt = crypto.getRandomValues(new Uint8Array(16))) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  return `pbkdf2$${b64url(salt)}$${b64url(new Uint8Array(bits))}`;
+}
+async function verifyPassword(password: string, stored: string) {
+  const [scheme, salt, expected] = stored.split("$");
+  if (scheme !== "pbkdf2" || !salt || !expected) return false;
+  const actual = await passwordHash(password, fromB64url(salt));
+  return actual === stored;
+}
+async function createSession(env: Env, userId: string) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const tokenHash = hex(await sha256(token));
+  const id = uuid();
+  const ttl = Math.min(Math.max(Number(env.SESSION_TTL_SECONDS || 604800), 300), 2592000);
+  await env.DB.prepare("INSERT INTO sessions (id,user_id,token_hash,expires_at,created_at) VALUES (?,?,?,?,?)")
+    .bind(id, userId, tokenHash, new Date(Date.now() + ttl * 1000).toISOString(), now()).run();
+  return { token, expiresIn: ttl };
+}
+async function authenticate(request: Request, env: Env): Promise<AuthContext | null> {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  if (!token) return null;
+  const tokenHash = hex(await sha256(token));
+  const row = await env.DB.prepare("SELECT s.id AS session_id,u.id,u.email,u.password_hash,u.role,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? LIMIT 1")
+    .bind(tokenHash, now()).first<User & { session_id: string }>();
+  return row ? { user: row, sessionId: row.session_id } : null;
+}
+function safeEmail(value: unknown) { return typeof value === "string" && value.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value); }
+function safeName(value: unknown) { return typeof value === "string" && value.length > 0 && value.length <= 120 && !/[\\x00-\\x1f\\x7f]/.test(value); }
+function cors(request: Request, env: Env) {
+  const origin = request.headers.get("origin") || "";
+  const allowed = (env.CORS_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
+  const headers = new Headers({ "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "Authorization,Content-Type", "access-control-max-age": "86400", "vary": "Origin" });
+  if (allowed.includes("*") || allowed.includes(origin)) headers.set("access-control-allow-origin", allowed.includes("*") ? "*" : origin);
+  return headers;
+}
+async function audit(env: Env, userId: string | null, action: string, details: unknown, request: Request) {
+  await env.DB.prepare("INSERT INTO audit_logs (id,user_id,action,details_json,ip_address,created_at) VALUES (?,?,?,?,?,?)")
+    .bind(uuid(), userId, action, JSON.stringify(details ?? {}), request.headers.get("cf-connecting-ip"), now()).run();
+}
+function encodeRFC3986(value: string) { return encodeURIComponent(value).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()); }
+async function presignB2(env: Env, method: "PUT" | "GET", key: string, contentType = "application/octet-stream") {
+  const endpoint = env.B2_ENDPOINT, bucket = env.B2_BUCKET, access = env.B2_KEY_ID, secret = env.B2_APPLICATION_KEY;
+  if (!endpoint || !bucket || !access || !secret) throw new Error("Backblaze B2 is not configured. Set B2_ENDPOINT, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY.");
+  const base = new URL(endpoint);
+  const region = env.B2_REGION || "us-west-004";
+  const host = base.host;
+  const path = `${base.pathname.replace(/\\/$/, "")}/${encodeRFC3986(bucket)}/${key.split("/").map(encodeRFC3986).join("/")}`;
+  const date = new Date().toISOString().replace(/[:-]|\\.\\d{3}/g, "");
+  const day = date.slice(0, 8), scope = `${day}/${region}/s3/aws4_request`;
+  const params: Record<string,string> = { "X-Amz-Algorithm":"AWS4-HMAC-SHA256", "X-Amz-Credential": `${access}/${scope}`, "X-Amz-Date":date, "X-Amz-Expires":"900", "X-Amz-SignedHeaders": method === "PUT" ? "content-type;host" : "host" };
+  const canonicalQuery = Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&");
+  const canonicalHeaders = method === "PUT" ? `content-type:${contentType}\\nhost:${host}\\n` : `host:${host}\\n`;
+  const signedHeaders = method === "PUT" ? "content-type;host" : "host";
+  const canonical = [method,path,canonicalQuery,canonicalHeaders,signedHeaders,"UNSIGNED-PAYLOAD"].join("\\n");
+  const stringToSign = ["AWS4-HMAC-SHA256",date,scope,hex(await sha256(canonical))].join("\\n");
+  const kDate = await hmac(enc.encode("AWS4" + secret), day);
+  const kRegion = await hmac(kDate, region), kService = await hmac(kRegion, "s3"), kSigning = await hmac(kService, "aws4_request");
+  params["X-Amz-Signature"] = hex(await hmac(kSigning, stringToSign));
+  const url = `${base.protocol}//${host}${path}?${Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&")}`;
+  return { url, expiresIn: 900, method, headers: method === "PUT" ? { "Content-Type": contentType } : {} };
+}
+async function handle(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url), path = url.pathname.replace(/\\/+$/, "") || "/";
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request, env) });
+  if (request.method === "GET" && path === "/health") {
+    const db = await env.DB.prepare("SELECT 1 AS ok").first<{ok:number}>();
+    await env.KV.put("edgevault:health:last_check", now(), { expirationTtl: 3600 });
+    return json({ service:"edgevault-api", status:"ok", d1:db?.ok === 1, kv:Boolean(await env.KV.get("edgevault:health:last_check")) });
+  }
+  if (request.method === "GET" && path === "/") return json({ service:"edgevault-api", version:"0.1.0", status:"ready" });
+  if (request.method === "POST" && path === "/v1/auth/setup") {
+    if (!env.SETUP_TOKEN) return fail("Initial setup is disabled.", 503);
+    const supplied = request.headers.get("x-setup-token");
+    if (!supplied || supplied !== env.SETUP_TOKEN) return fail("Invalid setup token.", 401);
+    const body = await request.json().catch(() => null) as any;
+    if (!safeEmail(body?.email) || typeof body?.password !== "string" || body.password.length < 12 || body.password.length > 256) return fail("Provide a valid email and a password between 12 and 256 characters.");
+    const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first<{count:number}>();
+    if ((count?.count || 0) > 0) return fail("Initial setup has already been completed.", 409);
+    const id = uuid(), hash = await passwordHash(body.password);
+    await env.DB.prepare("INSERT INTO users (id,email,password_hash,role,created_at) VALUES (?,?,?,'owner',?)").bind(id, body.email.toLowerCase(), hash, now()).run();
+    await audit(env,id,"auth.setup",{email:body.email.toLowerCase()},request);
+    const session = await createSession(env,id);
+    return json({ user:{id,email:body.email.toLowerCase(),role:"owner"}, ...session },201);
+  }
+  if (request.method === "POST" && path === "/v1/auth/login") {
+    const body = await request.json().catch(() => null) as any;
+    if (!safeEmail(body?.email) || typeof body?.password !== "string") return fail("Invalid email or password.",401);
+    const user = await env.DB.prepare("SELECT * FROM users WHERE email=? LIMIT 1").bind(body.email.toLowerCase()).first<User>();
+    if (!user || !(await verifyPassword(body.password,user.password_hash))) return fail("Invalid email or password.",401);
+    const session = await createSession(env,user.id);
+    await audit(env,user.id,"auth.login",{},request);
+    return json({user:{id:user.id,email:user.email,role:user.role},...session});
+  }
+  const auth = await authenticate(request,env);
+  if (request.method === "GET" && path === "/v1/auth/me") return auth ? json({user:{id:auth.user.id,email:auth.user.email,role:auth.user.role}}) : fail("Authentication required.",401);
+  if (!auth) return fail("Authentication required.",401);
+  if (request.method === "POST" && path === "/v1/auth/logout") {
+    await env.DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=?").bind(now(),auth.sessionId).run();
+    return json({ok:true});
+  }
+  if (request.method === "GET" && path === "/v1/buckets") {
+    const result = await env.DB.prepare("SELECT id,name,provider,status,created_at FROM buckets WHERE user_id=? ORDER BY created_at DESC").bind(auth.user.id).all();
+    return json({items:result.results});
+  }
+  if (request.method === "POST" && path === "/v1/buckets") {
+    const body = await request.json().catch(() => null) as any;
+    if (!safeName(body?.name) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(body.name)) return fail("Bucket name must be 3-63 lowercase letters, numbers or hyphens.");
+    const id=uuid();
+    try { await env.DB.prepare("INSERT INTO buckets (id,user_id,name,provider,status,created_at) VALUES (?,?,?,'b2','active',?)").bind(id,auth.user.id,body.name,now()).run(); }
+    catch { return fail("Bucket name already exists for this account.",409); }
+    await audit(env,auth.user.id,"bucket.create",{bucketId:id,name:body.name},request);
+    return json({id,name:body.name,provider:"b2",status:"active"},201);
+  }
+  if (request.method === "GET" && path === "/v1/files") {
+    const bucketId=url.searchParams.get("bucketId");
+    const query = bucketId ? env.DB.prepare("SELECT id,bucket_id,name,object_key,size_bytes,content_type,status,created_at FROM files WHERE user_id=? AND bucket_id=? ORDER BY created_at DESC LIMIT 100").bind(auth.user.id,bucketId) : env.DB.prepare("SELECT id,bucket_id,name,object_key,size_bytes,content_type,status,created_at FROM files WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(auth.user.id);
+    const result=await query.all();
+    return json({items:result.results});
+  }
+  if (request.method === "POST" && path === "/v1/files/presign-upload") {
+    const body=await request.json().catch(()=>null) as any;
+    if (!safeName(body?.name) || typeof body?.contentType!=="string" || body.contentType.length>255 || !Number.isSafeInteger(body?.sizeBytes) || body.sizeBytes<0 || body.sizeBytes>5*1024*1024*1024) return fail("Invalid file metadata (maximum size: 5 GiB).");
+    const bucket=await env.DB.prepare("SELECT id,name FROM buckets WHERE id=? AND user_id=? AND status='active'").bind(body.bucketId,auth.user.id).first<{id:string,name:string}>();
+    if(!bucket) return fail("Bucket not found.",404);
+    const id=uuid(), objectKey=`users/${auth.user.id}/${id}/${body.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+    const signed=await presignB2(env,"PUT",objectKey,body.contentType);
+    await env.DB.prepare("INSERT INTO files (id,user_id,bucket_id,name,object_key,size_bytes,content_type,status,created_at) VALUES (?,?,?,?,?,?,?,'pending',?)").bind(id,auth.user.id,bucket.id,body.name,objectKey,body.sizeBytes,body.contentType,now()).run();
+    await audit(env,auth.user.id,"file.upload.presign",{fileId:id,bucketId:bucket.id,sizeBytes:body.sizeBytes},request);
+    return json({file:{id,name:body.name,sizeBytes:body.sizeBytes,status:"pending"},upload:signed},201);
+  }
+  if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/complete")) {
+    const id=path.split("/")[3];
+    const file=await env.DB.prepare("SELECT id,object_key FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{id:string,object_key:string}>();
+    if(!file) return fail("File not found.",404);
+    await env.DB.prepare("UPDATE files SET status='uploaded',uploaded_at=? WHERE id=? AND user_id=?").bind(now(),id,auth.user.id).run();
+    return json({id,status:"uploaded"});
+  }
+  if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/presign-download")) {
+    const id=path.split("/")[3];
+    const file=await env.DB.prepare("SELECT id,name,object_key FROM files WHERE id=? AND user_id=? AND status='uploaded'").bind(id,auth.user.id).first<{id:string,name:string,object_key:string}>();
+    if(!file) return fail("File not found.",404);
+    return json({file:{id:file.id,name:file.name},download:await presignB2(env,"GET",file.object_key)});
+  }
+  if (request.method === "DELETE" && path.startsWith("/v1/files/")) {
+    const id=path.split("/")[3];
+    const result=await env.DB.prepare("DELETE FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).run();
+    if(!result.meta.changes) return fail("File not found.",404);
+    await audit(env,auth.user.id,"file.metadata.delete",{fileId:id},request);
+    return json({ok:true,warning:"Object deletion from B2 is not enabled yet; only metadata was deleted."});
+  }
+  if (request.method === "GET" && path === "/v1/dashboard/summary") {
+    const [buckets,files,usage]=await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) AS count FROM buckets WHERE user_id=?").bind(auth.user.id).first(),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM files WHERE user_id=? AND status='uploaded'").bind(auth.user.id).first(),
+      env.DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS bytes FROM files WHERE user_id=? AND status='uploaded'").bind(auth.user.id).first()
+    ]);
+    return json({buckets:buckets?.count||0,files:files?.count||0,storageBytes:usage?.bytes||0});
+  }
+  return fail("Route not found.",404);
+}
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const headers=cors(request,env);
+    try {
+      const response=await handle(request,env);
+      headers.forEach((v,k)=>response.headers.set(k,v));
+      response.headers.set("x-content-type-options","nosniff");
+      response.headers.set("referrer-policy","no-referrer");
+      response.headers.set("cache-control","no-store");
+      return response;
+    } catch (error) {
+      const message=error instanceof Error?error.message:"Internal server error";
+      return json({error:{message:message.includes("not configured")?message:"Internal server error"}},message.includes("not configured")?503:500,headers);
+    }
+  }
+};
