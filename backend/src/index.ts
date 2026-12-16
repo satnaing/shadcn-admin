@@ -24,8 +24,9 @@ const enc = new TextEncoder();
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
 const fromB64url = (value: string) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)), c => c.charCodeAt(0));
 async function sha256(value: string) { return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(value))); }
-async function hmac(key: ArrayBuffer | Uint8Array, value: string) {
-  const k = await crypto.subtle.importKey("raw", key instanceof Uint8Array ? key : new Uint8Array(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+async function hmac(key: Uint8Array, value: string) {
+  const rawKey = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength) as ArrayBuffer;
+  const k = await crypto.subtle.importKey("raw", rawKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(value)));
 }
 function hex(bytes: Uint8Array) { return [...bytes].map(x => x.toString(16).padStart(2, "0")).join(""); }
@@ -41,7 +42,7 @@ async function verifyPassword(password: string, stored: string) {
   return actual === stored;
 }
 async function createSession(env: Env, userId: string) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = hex(await sha256(token));
   const id = uuid();
   const ttl = Math.min(Math.max(Number(env.SESSION_TTL_SECONDS || 604800), 300), 2592000);
@@ -79,7 +80,8 @@ async function audit(env: Env, userId: string | null, action: string, details: u
     .bind(uuid(), userId, action, JSON.stringify(details ?? {}), request.headers.get("cf-connecting-ip"), now()).run();
 }
 function encodeRFC3986(value: string) { return encodeURIComponent(value).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()); }
-async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType = "application/octet-stream") {
+type PresignedRequest = { url: string; expiresIn: number; method: string; headers: Record<string,string> };
+async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType = "application/octet-stream"): Promise<PresignedRequest> {
   const endpoint = env.B2_ENDPOINT, bucket = env.B2_BUCKET, access = env.B2_KEY_ID, secret = env.B2_APPLICATION_KEY;
   if (!endpoint || !bucket || !access || !secret) throw new Error("Backblaze B2 is not configured. Set B2_ENDPOINT, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY.");
   const base = new URL(endpoint);
@@ -99,7 +101,8 @@ async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", ke
   const kRegion = await hmac(kDate, region), kService = await hmac(kRegion, "s3"), kSigning = await hmac(kService, "aws4_request");
   params["X-Amz-Signature"] = hex(await hmac(kSigning, stringToSign));
   const url = `${base.protocol}//${host}${path}?${Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&")}`;
-  return { url, expiresIn: 900, method, headers: method === "PUT" ? { "Content-Type": contentType } : {} };
+  const headers: Record<string,string> = method === "PUT" ? { "Content-Type": contentType } : {};
+  return { url, expiresIn: 900, method, headers };
 }
 
 interface StorageProvider {
