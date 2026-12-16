@@ -83,7 +83,7 @@ async function audit(env: Env, userId: string | null, action: string, details: u
 }
 function encodeRFC3986(value: string) { return encodeURIComponent(value).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()); }
 type PresignedRequest = { url: string; expiresIn: number; method: string; headers: Record<string,string> };
-async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType = "application/octet-stream"): Promise<PresignedRequest> {
+async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType = "application/octet-stream", responseContentDisposition?: string): Promise<PresignedRequest> {
   const endpoint = env.B2_ENDPOINT, bucket = env.B2_BUCKET, access = env.B2_KEY_ID, secret = env.B2_APPLICATION_KEY;
   if (!endpoint || !bucket || !access || !secret) throw new Error("Backblaze B2 is not configured. Set B2_ENDPOINT, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY.");
   const base = new URL(endpoint);
@@ -94,6 +94,7 @@ async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", ke
   const date = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const day = date.slice(0, 8), scope = `${day}/${region}/s3/aws4_request`;
   const params: Record<string,string> = { "X-Amz-Algorithm":"AWS4-HMAC-SHA256", "X-Amz-Credential": `${access}/${scope}`, "X-Amz-Date":date, "X-Amz-Expires":"900", "X-Amz-SignedHeaders": method === "PUT" ? "content-type;host" : "host" };
+  if (method === "GET" && responseContentDisposition) params["response-content-disposition"] = responseContentDisposition;
   const canonicalQuery = Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&");
   const canonicalHeaders = method === "PUT" ? `content-type:${contentType}\nhost:${host}\n` : `host:${host}\n`;
   const signedHeaders = method === "PUT" ? "content-type;host" : "host";
@@ -128,7 +129,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const tokenHash = hex(await sha256(token));
     const share = await env.EDGEVAULT_DB.prepare("SELECT f.object_key,f.name FROM share_links s JOIN files f ON f.id=s.file_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND f.status='uploaded' LIMIT 1").bind(tokenHash,now()).first<{object_key:string,name:string}>();
     if (!share) return fail("Share link is invalid or expired.",404);
-    const download = await getStorageProvider(env).presign("GET",share.object_key);
+    const download = await presignB2(env,"GET",share.object_key,"application/octet-stream","inline");
     return Response.redirect(download.url,302);
   }
   if (request.method === "GET" && path === "/health") {
