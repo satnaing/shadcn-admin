@@ -241,6 +241,24 @@ async function handle(request: Request, env: Env): Promise<Response> {
     await audit(env,auth.user.id,"file.share.create",{fileId:id,expiresAt},request);
     return json({shareUrl:`${url.origin}/s/${token}`,expiresAt},201);
   }
+  if (request.method === "PUT" && path.startsWith("/v1/files/") && path.endsWith("/upload")) {
+    const id=path.split("/")[3];
+    const file=await env.EDGEVAULT_DB.prepare("SELECT object_key,size_bytes,content_type FROM files WHERE id=? AND user_id=? AND status='pending'").bind(id,auth.user.id).first<{object_key:string,size_bytes:number,content_type:string}>();
+    if(!file) return fail("Pending upload not found.",404);
+    if(file.size_bytes > 90 * 1024 * 1024) return fail("This file is too large for proxied upload; use the direct-upload route.",413);
+    const signed=await getStorageProvider(env).presign("PUT",file.object_key,file.content_type || "application/octet-stream");
+    let uploaded: Response;
+    try {
+      uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:request.body});
+    } catch (error) {
+      return fail("Backblaze upload request failed: "+(error instanceof Error?error.message:"network error"),502);
+    }
+    if(!uploaded.ok) {
+      const detail=(await uploaded.text().catch(()=>"")).slice(0,800);
+      return fail("Backblaze rejected the upload (HTTP "+uploaded.status+"). "+detail,502);
+    }
+    return json({ok:true,status:"stored"});
+  }
   if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/complete")) {
     const id=path.split("/")[3];
     const file=await env.EDGEVAULT_DB.prepare("SELECT id,object_key FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{id:string,object_key:string}>();
