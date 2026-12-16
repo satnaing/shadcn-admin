@@ -1,0 +1,20 @@
+{
+  "name": "@edgevault/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "npm run build:frontend && wrangler deploy --dry-run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "d1:local": "wrangler d1 migrations apply edgevault-main-db --local",
+    "d1:remote": "wrangler d1 migrations apply edgevault-main-db --remote",
+    "build:frontend": "cd .. && corepack pnpm install --frozen-lockfile && corepack pnpm build"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "*",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.45.0"
+  }
+}
