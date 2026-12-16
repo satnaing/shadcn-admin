@@ -11,7 +11,7 @@
     "d1:remote": "wrangler d1 migrations apply edgevault-db --remote"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261216.0",
+    "@cloudflare/workers-types": "*",
     "typescript": "^5.8.3",
     "wrangler": "^4.45.0"
   }
