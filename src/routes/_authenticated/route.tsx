@@ -6,8 +6,7 @@ import { AuthenticatedLayout } from '@/components/layout/authenticated-layout'
 const ACCESS_TOKEN = 'thisisjustarandomstring'
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ location }) => {
-    let token = ''
-    try { token = JSON.parse(getCookie(ACCESS_TOKEN) || '""') as string } catch { token = '' }
+    const token = getCookie(ACCESS_TOKEN) || ''
     if (!token) throw redirect({ to: '/sign-in', search: { redirect: location.href } })
     try {
       const { user } = await authApi.me(token)
