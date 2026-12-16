@@ -68,7 +68,7 @@ async function audit(env: Env, userId: string | null, action: string, details: u
     .bind(uuid(), userId, action, JSON.stringify(details ?? {}), request.headers.get("cf-connecting-ip"), now()).run();
 }
 function encodeRFC3986(value: string) { return encodeURIComponent(value).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()); }
-async function presignB2(env: Env, method: "PUT" | "GET", key: string, contentType = "application/octet-stream") {
+async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType = "application/octet-stream") {
   const endpoint = env.B2_ENDPOINT, bucket = env.B2_BUCKET, access = env.B2_KEY_ID, secret = env.B2_APPLICATION_KEY;
   if (!endpoint || !bucket || !access || !secret) throw new Error("Backblaze B2 is not configured. Set B2_ENDPOINT, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY.");
   const base = new URL(endpoint);
@@ -163,8 +163,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const id=path.split("/")[3];
     const file=await env.EDGEVAULT_DB.prepare("SELECT id,object_key FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{id:string,object_key:string}>();
     if(!file) return fail("File not found.",404);
+    const metadata=await env.EDGEVAULT_DB.prepare("SELECT size_bytes FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{size_bytes:number}>();
+    const head=await presignB2(env,"HEAD",file.object_key);
+    const check=await fetch(head.url,{method:"HEAD"});
+    if(!check.ok) return fail("Object is not present in storage yet.",409);
+    const actualSize=Number(check.headers.get("content-length") || -1);
+    if(actualSize !== metadata?.size_bytes) return fail("Uploaded object size does not match the declared size.",409);
     await env.EDGEVAULT_DB.prepare("UPDATE files SET status='uploaded',uploaded_at=? WHERE id=? AND user_id=?").bind(now(),id,auth.user.id).run();
-    return json({id,status:"uploaded"});
+    return json({id,status:"uploaded",sizeBytes:actualSize});
   }
   if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/presign-download")) {
     const id=path.split("/")[3];
@@ -174,10 +180,16 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (request.method === "DELETE" && path.startsWith("/v1/files/")) {
     const id=path.split("/")[3];
-    const result=await env.EDGEVAULT_DB.prepare("DELETE FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).run();
-    if(!result.meta.changes) return fail("File not found.",404);
-    await audit(env,auth.user.id,"file.metadata.delete",{fileId:id},request);
-    return json({ok:true,warning:"Object deletion from B2 is not enabled yet; only metadata was deleted."});
+    const file=await env.EDGEVAULT_DB.prepare("SELECT id,object_key,status FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{id:string,object_key:string,status:string}>();
+    if(!file) return fail("File not found.",404);
+    if(file.status === "uploaded") {
+      const signed=await presignB2(env,"DELETE",file.object_key);
+      const removed=await fetch(signed.url,{method:"DELETE"});
+      if(!removed.ok && removed.status !== 404) return fail("Storage provider could not delete the object.",502);
+    }
+    await env.EDGEVAULT_DB.prepare("DELETE FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).run();
+    await audit(env,auth.user.id,"file.delete",{fileId:id},request);
+    return json({ok:true});
   }
   if (request.method === "GET" && path === "/v1/dashboard/summary") {
     const [buckets,files,usage]=await Promise.all([
