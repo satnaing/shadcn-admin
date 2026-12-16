@@ -12,6 +12,7 @@ export async function edgeVaultRequest<T>(path: string, options: RequestInit & {
   return payload as T;
 }
 export const authApi = {
+  setup: (email: string, password: string, setupToken: string) => edgeVaultRequest<AuthResponse>('/v1/auth/setup', { method: 'POST', headers: { 'x-setup-token': setupToken }, body: JSON.stringify({ email, password }) }),
   login: (email: string, password: string) => edgeVaultRequest<AuthResponse>('/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   me: (token: string) => edgeVaultRequest<{ user: EdgeVaultUser }>('/v1/auth/me', { token }),
   logout: (token: string) => edgeVaultRequest<{ ok: boolean }>('/v1/auth/logout', { method: 'POST', token }),
