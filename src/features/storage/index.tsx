@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CloudUpload, Download, HardDrive, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react'
+import { CloudUpload, Download, Eye, HardDrive, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { storageApi, type StorageBucket, type StoredFile } from '@/lib/edgevault-api'
 import { useAuthStore } from '@/stores/auth-store'
@@ -118,6 +118,15 @@ export function StoragePage() {
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to download file.') }
   }
 
+  async function previewFile(fileId: string) {
+    if (!token) return
+    try {
+      const result = await storageApi.presignPreview(token, fileId)
+      const opened = window.open(result.preview.url, '_blank', 'noopener,noreferrer')
+      if (!opened) window.location.assign(result.preview.url)
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to preview file.') }
+  }
+
   async function shareFile(fileId: string) {
     if (!token) return
     try {
@@ -212,6 +221,7 @@ export function StoragePage() {
                       <p className='text-xs text-muted-foreground'>{bucketNames.get(file.bucket_id) || 'Bucket'}  |  {formatBytes(file.size_bytes)}  |  {file.status}</p>
                     </div>
                     <div className='flex gap-2'>
+                      <Button variant='outline' size='sm' onClick={() => void previewFile(file.id)} disabled={file.status !== 'uploaded'}><Eye />Open / Preview</Button>
                       <Button variant='outline' size='sm' onClick={() => void downloadFile(file.id)} disabled={file.status !== 'uploaded'}><Download />Download</Button>
                       <Button variant='outline' size='sm' onClick={() => void shareFile(file.id)} disabled={file.status !== 'uploaded' || busy}><Share2 />Share link</Button>
                       <Button variant='destructive' size='sm' onClick={() => void removeFile(file.id)} disabled={busy}><Trash2 />Delete</Button>
