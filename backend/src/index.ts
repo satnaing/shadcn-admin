@@ -91,7 +91,7 @@ async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", ke
   const host = base.host;
   const prefix = base.pathname.endsWith("/") ? base.pathname.slice(0, -1) : base.pathname;
   const path = `${prefix}/${encodeRFC3986(bucket)}/${key.split("/").map(encodeRFC3986).join("/")}`;
-  const date = new Date().toISOString().replaceAll("-", "").replaceAll(":", "").replaceAll(".", "");
+  const date = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const day = date.slice(0, 8), scope = `${day}/${region}/s3/aws4_request`;
   const params: Record<string,string> = { "X-Amz-Algorithm":"AWS4-HMAC-SHA256", "X-Amz-Credential": `${access}/${scope}`, "X-Amz-Date":date, "X-Amz-Expires":"900", "X-Amz-SignedHeaders": method === "PUT" ? "content-type;host" : "host" };
   const canonicalQuery = Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&");
