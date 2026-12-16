@@ -17,6 +17,8 @@ Set these as Worker secrets, never as plain variables or committed files:
 - `B2_KEY_ID`: Backblaze application key ID
 - `B2_APPLICATION_KEY`: Backblaze application key
 
+Set `CORS_ORIGIN` as a variable to the exact dashboard origin(s), comma-separated. Do not use a wildcard in production.
+
 ## Local development
 
 ```sh
@@ -35,9 +37,11 @@ npm run d1:remote
 
 - `GET /health`
 - `POST /v1/auth/setup` (requires `x-setup-token`; one-time only)
-- `POST /v1/auth/login`
+- `POST /v1/auth/login` (10 failed attempts per IP per 15 minutes)
 - `GET /v1/auth/me`
 - `POST /v1/auth/logout`
+- `GET|POST /v1/api-keys`
+- `DELETE /v1/api-keys/:id`
 - `GET|POST /v1/buckets`
 - `GET /v1/files`
 - `POST /v1/files/presign-upload`
@@ -46,12 +50,10 @@ npm run d1:remote
 - `DELETE /v1/files/:id` (deletes the B2 object and metadata)
 - `GET /v1/dashboard/summary`
 
-Uploads use short-lived (15 minute) S3 Signature V4 URLs. File bytes move directly between the browser and B2, not through the Worker.
+Uploads use short-lived (15 minute) S3 Signature V4 URLs. File bytes move directly between the browser and B2, not through the Worker. Uploads are limited to 5,000,000,000 bytes per request.
 
 ## Current scope and limitations
 
-- Single-request uploads up to 5 GiB; multipart upload is not implemented.
-- The B2 adapter uses the S3-compatible API and is the first provider implementation.
-- API-key management, inbound S3 Signature V4 gateway, multipart lifecycle, provider failover/routing, background cleanup and production observability remain later phases.
-- CORS must be restricted by setting `CORS_ORIGIN` to the exact dashboard origin(s).
-- The D1 migration and Worker deployment are not run automatically by this repository change.
+- The B2 implementation is behind a `StorageProvider` interface; it is the first S3-compatible adapter.
+- Multipart upload, inbound S3 Signature V4 gateway, provider failover/routing, background cleanup and production observability remain later phases.
+- Remote D1 migration and Worker deployment are not run automatically by this repository change.
