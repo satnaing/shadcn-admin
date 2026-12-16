@@ -16,6 +16,7 @@ id = "0496208baf1643709e2bf3323ef5b0fa"
 [vars]
 SESSION_TTL_SECONDS = "604800"
 B2_REGION = "us-east-005"
+B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"
 
 [assets]
 directory = "../dist"
