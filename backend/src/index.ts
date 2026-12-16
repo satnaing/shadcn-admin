@@ -273,6 +273,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
     await env.EDGEVAULT_DB.prepare("UPDATE files SET status='uploaded',uploaded_at=? WHERE id=? AND user_id=?").bind(now(),id,auth.user.id).run();
     return json({id,status:"uploaded",sizeBytes:actualSize});
   }
+  if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/presign-preview")) {
+    const id=path.split("/")[3];
+    const file=await env.EDGEVAULT_DB.prepare("SELECT id,object_key FROM files WHERE id=? AND user_id=? AND status='uploaded'").bind(id,auth.user.id).first<{id:string,object_key:string}>();
+    if(!file) return fail("File not found.",404);
+    return json({preview:await presignB2(env,"GET",file.object_key,"application/octet-stream","inline")});
+  }
   if (request.method === "POST" && path.startsWith("/v1/files/") && path.endsWith("/presign-download")) {
     const id=path.split("/")[3];
     const file=await env.EDGEVAULT_DB.prepare("SELECT id,name,object_key FROM files WHERE id=? AND user_id=? AND status='uploaded'").bind(id,auth.user.id).first<{id:string,name:string,object_key:string}>();
