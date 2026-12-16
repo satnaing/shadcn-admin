@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "build": "wrangler deploy --dry-run",
+    "build": "npm run build:frontend && wrangler deploy --dry-run",
     "typecheck": "tsc --noEmit",
     "deploy": "wrangler deploy",
     "d1:local": "wrangler d1 migrations apply edgevault-db --local",
-    "d1:remote": "wrangler d1 migrations apply edgevault-db --remote"
+    "d1:remote": "wrangler d1 migrations apply edgevault-db --remote",
+    "build:frontend": "cd .. && corepack pnpm install --frozen-lockfile && corepack pnpm build"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "*",
