@@ -4,7 +4,7 @@ Cloudflare Workers API for EdgeVault. The dashboard remains a separate applicati
 
 ## Cloudflare bindings
 
-- D1: `EDGEVAULT_DB` -> `edgevault-db`
+- D1: `EDGEVAULT_DB` -> `edgevault-main-db`
 - KV: `EDGEVAULT_KV` -> `edgevault-kv`
 
 ## Required secrets
@@ -57,3 +57,8 @@ Uploads use short-lived (15 minute) S3 Signature V4 URLs. File bytes move direct
 - The B2 implementation is behind a `StorageProvider` interface; it is the first S3-compatible adapter.
 - Multipart upload, inbound S3 Signature V4 gateway, provider failover/routing, background cleanup and production observability remain later phases.
 - Remote D1 migration and Worker deployment are not run automatically by this repository change.
+
+
+## Unified Worker deployment
+
+The production Worker is `edgevault`. Its dedicated resources are `edgevault-main-db` (D1, WNAM) and `edgevault-main-kv` (KV). The Worker serves the Vite frontend from `../dist` and handles `/v1/*` plus `/health` in the same ES-module Worker. Do not deploy the `backend` directory as a separate `edgevault-api` Worker.
