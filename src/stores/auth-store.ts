@@ -12,16 +12,13 @@ interface AuthState {
     reset: () => void
   }
 }
-export const useAuthStore = create<AuthState>()((set) => {
-  const cookieState = getCookie(ACCESS_TOKEN)
-  let initToken = ''
-  try { initToken = cookieState ? (JSON.parse(cookieState) as string) : '' } catch { initToken = '' }
-  return { auth: {
+export const useAuthStore = create<AuthState>()((set) => ({
+  auth: {
     user: null,
     setUser: (user) => set((state) => ({ ...state, auth: { ...state.auth, user } })),
-    accessToken: initToken,
+    accessToken: getCookie(ACCESS_TOKEN) || '',
     setAccessToken: (accessToken, maxAge) => set((state) => {
-      setCookie(ACCESS_TOKEN, JSON.stringify(accessToken), maxAge)
+      setCookie(ACCESS_TOKEN, accessToken, maxAge)
       return { ...state, auth: { ...state.auth, accessToken } }
     }),
     resetAccessToken: () => set((state) => {
@@ -32,5 +29,5 @@ export const useAuthStore = create<AuthState>()((set) => {
       removeCookie(ACCESS_TOKEN)
       return { ...state, auth: { ...state.auth, user: null, accessToken: '' } }
     }),
-  } }
-})
+  },
+}))
