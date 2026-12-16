@@ -245,11 +245,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const id=path.split("/")[3];
     const file=await env.EDGEVAULT_DB.prepare("SELECT object_key,size_bytes,content_type FROM files WHERE id=? AND user_id=? AND status='pending'").bind(id,auth.user.id).first<{object_key:string,size_bytes:number,content_type:string}>();
     if(!file) return fail("Pending upload not found.",404);
-    if(file.size_bytes > 90 * 1024 * 1024) return fail("This file is too large for proxied upload; use the direct-upload route.",413);
+    if(file.size_bytes > 50 * 1024 * 1024) return fail("This file is too large for proxied upload; use the direct-upload route.",413);
     const signed=await getStorageProvider(env).presign("PUT",file.object_key,file.content_type || "application/octet-stream");
     let uploaded: Response;
     try {
-      uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:request.body});
+      uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:await request.arrayBuffer()});
     } catch (error) {
       return fail("Backblaze upload request failed: "+(error instanceof Error?error.message:"network error"),502);
     }
