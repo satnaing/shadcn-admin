@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CloudUpload, Copy, Download, HardDrive, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react'
+import { CloudUpload, Download, HardDrive, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { storageApi, type StorageBucket, type StoredFile } from '@/lib/edgevault-api'
 import { useAuthStore } from '@/stores/auth-store'
