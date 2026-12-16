@@ -1,6 +1,9 @@
 name: Backend CI
 
 on:
+  workflow_dispatch:
+
+on:
   push:
     branches: [main, edgevault-integration]
     paths:
