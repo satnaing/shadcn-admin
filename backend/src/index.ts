@@ -314,6 +314,7 @@ export default {
       return response;
     } catch (error) {
       const message=error instanceof Error?error.message:"Internal server error";
+      console.error("edgevault_request_failed", { method: request.method, path: new URL(request.url).pathname, message, stack: error instanceof Error ? error.stack : undefined });
       return json({error:{message:message.includes("not configured")?message:"Internal server error"}},message.includes("not configured")?503:500,headers);
     }
   }
