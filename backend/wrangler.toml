@@ -1,4 +1,4 @@
-name = "edgevault-api"
+name = "edgevault"
 main = "src/index.ts"
 compatibility_date = "2026-12-16"
 workers_dev = true
@@ -16,3 +16,8 @@ id = "95b0cd4808fa439da55ef9f2f45a8fe6"
 [vars]
 SESSION_TTL_SECONDS = "604800"
 B2_REGION = "us-east-005"
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
