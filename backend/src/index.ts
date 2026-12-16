@@ -9,6 +9,7 @@ export interface Env {
   B2_BUCKET?: string;
   B2_KEY_ID?: string;
   B2_APPLICATION_KEY?: string;
+  ASSETS: Fetcher;
 }
 type User = { id: string; email: string; password_hash: string; role: string; created_at: string };
 type AuthContext = { user: User; sessionId: string | null };
@@ -125,7 +126,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     await env.EDGEVAULT_KV.put("edgevault:health:last_check", now(), { expirationTtl: 3600 });
     return json({ service:"edgevault-api", status:"ok", d1:db?.ok === 1, kv:Boolean(await env.EDGEVAULT_KV.get("edgevault:health:last_check")) });
   }
-  if (request.method === "GET" && path === "/") return json({ service:"edgevault-api", version:"0.1.0", status:"ready" });
+  if (request.method === "GET" && path === "/") return env.ASSETS.fetch(request);
   if (request.method === "POST" && path === "/v1/auth/setup") {
     if (!env.SETUP_TOKEN) return fail("Initial setup is disabled.", 503);
     const supplied = request.headers.get("x-setup-token");
@@ -259,6 +260,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     ]);
     return json({buckets:buckets?.count||0,files:files?.count||0,storageBytes:usage?.bytes||0});
   }
+  if (!path.startsWith("/v1/") && path !== "/health") return env.ASSETS.fetch(request);
   return fail("Route not found.",404);
 }
 export default {
