@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, KeyRound, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { Copy, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiKeysApi, type ApiKey, type CreatedApiKey } from '@/lib/edgevault-api'
 import { useAuthStore } from '@/stores/auth-store'
