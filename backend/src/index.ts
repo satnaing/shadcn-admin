@@ -11,7 +11,7 @@ export interface Env {
   B2_APPLICATION_KEY?: string;
 }
 type User = { id: string; email: string; password_hash: string; role: string; created_at: string };
-type AuthContext = { user: User; sessionId: string };
+type AuthContext = { user: User; sessionId: string | null };
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
 const fail = (message: string, status = 400) => json({ error: { message } }, status);
@@ -52,7 +52,15 @@ async function authenticate(request: Request, env: Env): Promise<AuthContext | n
   const tokenHash = hex(await sha256(token));
   const row = await env.EDGEVAULT_DB.prepare("SELECT s.id AS session_id,u.id,u.email,u.password_hash,u.role,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? LIMIT 1")
     .bind(tokenHash, now()).first<User & { session_id: string }>();
-  return row ? { user: row, sessionId: row.session_id } : null;
+  if (row) return { user: row, sessionId: row.session_id };
+  if (!token.startsWith("EVK_")) return null;
+  const apiKey = await env.EDGEVAULT_DB.prepare("SELECT k.id AS key_id,u.id,u.email,u.password_hash,u.role,u.created_at FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.key_hash=? AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at>?) LIMIT 1")
+    .bind(tokenHash, now()).first<User & { key_id: string }>();
+  if (apiKey) {
+    await env.EDGEVAULT_DB.prepare("UPDATE api_keys SET last_used_at=? WHERE id=?").bind(now(), apiKey.key_id).run();
+    return { user: apiKey, sessionId: null };
+  }
+  return null;
 }
 function safeEmail(value: unknown) { return typeof value === "string" && value.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value); }
 function safeName(value: unknown) { return typeof value === "string" && value.length > 0 && value.length <= 120 && !/[\\x00-\\x1f\\x7f]/.test(value); }
@@ -114,10 +122,18 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return json({ user:{id,email:body.email.toLowerCase(),role:"owner"}, ...session },201);
   }
   if (request.method === "POST" && path === "/v1/auth/login") {
+    const ip=request.headers.get("cf-connecting-ip") || "unknown";
+    const rateKey="edgevault:login:"+ip;
+    const attempts=Number(await env.EDGEVAULT_KV.get(rateKey) || 0);
+    if(attempts >= 10) return fail("Too many login attempts. Try again in 15 minutes.",429);
     const body = await request.json().catch(() => null) as any;
     if (!safeEmail(body?.email) || typeof body?.password !== "string") return fail("Invalid email or password.",401);
     const user = await env.EDGEVAULT_DB.prepare("SELECT * FROM users WHERE email=? LIMIT 1").bind(body.email.toLowerCase()).first<User>();
-    if (!user || !(await verifyPassword(body.password,user.password_hash))) return fail("Invalid email or password.",401);
+    if (!user || !(await verifyPassword(body.password,user.password_hash))) {
+      await env.EDGEVAULT_KV.put(rateKey,String(attempts+1),{expirationTtl:900});
+      return fail("Invalid email or password.",401);
+    }
+    await env.EDGEVAULT_KV.delete(rateKey);
     const session = await createSession(env,user.id);
     await audit(env,user.id,"auth.login",{},request);
     return json({user:{id:user.id,email:user.email,role:user.role},...session});
@@ -126,7 +142,32 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET" && path === "/v1/auth/me") return auth ? json({user:{id:auth.user.id,email:auth.user.email,role:auth.user.role}}) : fail("Authentication required.",401);
   if (!auth) return fail("Authentication required.",401);
   if (request.method === "POST" && path === "/v1/auth/logout") {
-    await env.EDGEVAULT_DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=?").bind(now(),auth.sessionId).run();
+    if(auth.sessionId) await env.EDGEVAULT_DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=?").bind(now(),auth.sessionId).run();
+    return json({ok:true});
+  }
+  if (request.method === "GET" && path === "/v1/api-keys") {
+    const result=await env.EDGEVAULT_DB.prepare("SELECT id,name,key_prefix,last_used_at,expires_at,created_at FROM api_keys WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at DESC").bind(auth.user.id).all();
+    return json({items:result.results});
+  }
+  if (request.method === "POST" && path === "/v1/api-keys") {
+    const body=await request.json().catch(()=>null) as any;
+    if(!safeName(body?.name)) return fail("API key name is required (maximum 120 characters).");
+    let expiresAt:string|null=null;
+    if(body.expiresInDays !== undefined) {
+      if(!Number.isInteger(body.expiresInDays) || body.expiresInDays<1 || body.expiresInDays>365) return fail("expiresInDays must be between 1 and 365.");
+      expiresAt=new Date(Date.now()+body.expiresInDays*86400000).toISOString();
+    }
+    const raw="EVK_"+b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const hash=hex(await sha256(raw)), id=uuid(), prefix=raw.slice(0,12);
+    await env.EDGEVAULT_DB.prepare("INSERT INTO api_keys (id,user_id,name,key_prefix,key_hash,expires_at,created_at) VALUES (?,?,?,?,?,?,?)").bind(id,auth.user.id,body.name,prefix,hash,expiresAt,now()).run();
+    await audit(env,auth.user.id,"api_key.create",{keyId:id,name:body.name},request);
+    return json({id,name:body.name,prefix,apiKey:raw,expiresAt,warning:"Copy this key now. It will not be shown again."},201);
+  }
+  if (request.method === "DELETE" && path.startsWith("/v1/api-keys/")) {
+    const id=path.split("/")[3];
+    const result=await env.EDGEVAULT_DB.prepare("UPDATE api_keys SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(now(),id,auth.user.id).run();
+    if(!result.meta.changes) return fail("API key not found.",404);
+    await audit(env,auth.user.id,"api_key.revoke",{keyId:id},request);
     return json({ok:true});
   }
   if (request.method === "GET" && path === "/v1/buckets") {
