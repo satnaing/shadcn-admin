@@ -12,7 +12,7 @@ Cloudflare Workers API for EdgeVault. The dashboard remains a separate applicati
 Set these as Worker secrets, never as plain variables or committed files:
 
 - `SETUP_TOKEN`: one-time high-entropy bootstrap secret
-- `B2_ENDPOINT`: Backblaze S3 endpoint, e.g. `https://s3.us-west-004.backblazeb2.com`
+- `B2_ENDPOINT`: Backblaze S3 endpoint, e.g. `https://s3.us-east-005.backblazeb2.com`
 - `B2_BUCKET`: existing B2 bucket name
 - `B2_KEY_ID`: Backblaze application key ID
 - `B2_APPLICATION_KEY`: Backblaze application key
