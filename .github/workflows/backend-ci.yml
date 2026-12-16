@@ -1,35 +1,37 @@
-name: Backend CI
-
+name: EdgeVault CI
 on:
   workflow_dispatch:
   push:
     branches: [main, edgevault-integration]
-    paths:
-      - "backend/**"
-      - "src/**"
-      - "public/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "vite.config.ts"
-      - ".github/workflows/backend-ci.yml"
+    paths: ["backend/**", "src/**", "public/**", "package.json", "pnpm-lock.yaml", "vite.config.ts", ".github/workflows/backend-ci.yml"]
   pull_request:
     branches: [main, edgevault-integration]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
-
+    paths: ["backend/**", "src/**", "public/**", "package.json", "pnpm-lock.yaml", "vite.config.ts", ".github/workflows/backend-ci.yml"]
 jobs:
-  typecheck:
+  validate:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm run typecheck
-      - run: npm run d1:local
-      - run: npm run build
+          cache: pnpm
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Frontend typecheck and build
+        run: pnpm build
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install
+      - name: Backend typecheck
+        working-directory: backend
+        run: npm run typecheck
+      - name: Backend local D1 migration
+        working-directory: backend
+        run: npm run d1:local
+      - name: Worker dry run (with frontend assets)
+        working-directory: backend
+        run: npx wrangler deploy --dry-run
