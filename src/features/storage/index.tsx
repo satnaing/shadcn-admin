@@ -82,11 +82,15 @@ export function StoragePage() {
       const prepared = await storageApi.presignUpload(token, selectedBucket, selectedFile)
       let uploadResponseError: string | null = null
       try {
-        const uploaded = await fetch(prepared.upload.url, { method: prepared.upload.method, headers: prepared.upload.headers, body: selectedFile })
-        if (!uploaded.ok) uploadResponseError = `B2 returned HTTP ${uploaded.status}`
+        if (selectedFile.size <= 90 * 1024 * 1024) {
+          // Proxy small/medium uploads through the Worker to avoid browser-to-B2 CORS failures.
+          await storageApi.uploadFile(token, prepared.file.id, selectedFile)
+        } else {
+          const uploaded = await fetch(prepared.upload.url, { method: prepared.upload.method, headers: prepared.upload.headers, body: selectedFile })
+          if (!uploaded.ok) uploadResponseError = `B2 returned HTTP ${uploaded.status}`
+        }
       } catch (error) {
-        // A browser can report a CORS/network error even after B2 has accepted the PUT.
-        uploadResponseError = error instanceof Error ? error.message : 'Upload response could not be read'
+        uploadResponseError = error instanceof Error ? error.message : 'Upload request failed'
       }
       // Verify the object server-side regardless of the browser's PUT response.
       // This avoids leaving successfully uploaded objects stuck in "pending" on CORS response failures.
