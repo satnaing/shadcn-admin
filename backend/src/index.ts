@@ -12,8 +12,11 @@ export interface Env {
 }
 type User = { id: string; email: string; password_hash: string; role: string; created_at: string };
 type AuthContext = { user: User; sessionId: string | null };
-const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
+const json = (data: unknown, status = 200, headers: HeadersInit = {}) => {
+  const responseHeaders = new Headers(headers);
+  responseHeaders.set("content-type", "application/json; charset=utf-8");
+  return new Response(JSON.stringify(data), { status, headers: responseHeaders });
+};
 const fail = (message: string, status = 400) => json({ error: { message } }, status);
 const now = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
@@ -97,6 +100,19 @@ async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", ke
   params["X-Amz-Signature"] = hex(await hmac(kSigning, stringToSign));
   const url = `${base.protocol}//${host}${path}?${Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&")}`;
   return { url, expiresIn: 900, method, headers: method === "PUT" ? { "Content-Type": contentType } : {} };
+}
+
+interface StorageProvider {
+  presign(method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType?: string): Promise<{url:string;expiresIn:number;method:string;headers:Record<string,string>}>;
+}
+class BackblazeB2Provider implements StorageProvider {
+  constructor(private readonly env: Env) {}
+  presign(method: "PUT" | "GET" | "HEAD" | "DELETE", key: string, contentType = "application/octet-stream") {
+    return presignB2(this.env, method, key, contentType);
+  }
+}
+function getStorageProvider(env: Env): StorageProvider {
+  return new BackblazeB2Provider(env);
 }
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url), path = url.pathname.replace(/\\/+$/, "") || "/";
@@ -191,11 +207,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (request.method === "POST" && path === "/v1/files/presign-upload") {
     const body=await request.json().catch(()=>null) as any;
-    if (!safeName(body?.name) || typeof body?.contentType!=="string" || body.contentType.length>255 || !Number.isSafeInteger(body?.sizeBytes) || body.sizeBytes<0 || body.sizeBytes>5*1024*1024*1024) return fail("Invalid file metadata (maximum size: 5 GiB).");
+    if (!safeName(body?.name) || typeof body?.contentType!=="string" || body.contentType.length>255 || !Number.isSafeInteger(body?.sizeBytes) || body.sizeBytes<0 || body.sizeBytes>5000000000) return fail("Invalid file metadata (maximum size: 5 GiB).");
     const bucket=await env.EDGEVAULT_DB.prepare("SELECT id,name FROM buckets WHERE id=? AND user_id=? AND status='active'").bind(body.bucketId,auth.user.id).first<{id:string,name:string}>();
     if(!bucket) return fail("Bucket not found.",404);
     const id=uuid(), objectKey=`users/${auth.user.id}/${id}/${body.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-    const signed=await presignB2(env,"PUT",objectKey,body.contentType);
+    const signed=await getStorageProvider(env).presign("PUT",objectKey,body.contentType);
     await env.EDGEVAULT_DB.prepare("INSERT INTO files (id,user_id,bucket_id,name,object_key,size_bytes,content_type,status,created_at) VALUES (?,?,?,?,?,?,?,'pending',?)").bind(id,auth.user.id,bucket.id,body.name,objectKey,body.sizeBytes,body.contentType,now()).run();
     await audit(env,auth.user.id,"file.upload.presign",{fileId:id,bucketId:bucket.id,sizeBytes:body.sizeBytes},request);
     return json({file:{id,name:body.name,sizeBytes:body.sizeBytes,status:"pending"},upload:signed},201);
@@ -205,7 +221,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const file=await env.EDGEVAULT_DB.prepare("SELECT id,object_key FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{id:string,object_key:string}>();
     if(!file) return fail("File not found.",404);
     const metadata=await env.EDGEVAULT_DB.prepare("SELECT size_bytes FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{size_bytes:number}>();
-    const head=await presignB2(env,"HEAD",file.object_key);
+    const head=await getStorageProvider(env).presign("HEAD",file.object_key);
     const check=await fetch(head.url,{method:"HEAD"});
     if(!check.ok) return fail("Object is not present in storage yet.",409);
     const actualSize=Number(check.headers.get("content-length") || -1);
@@ -217,14 +233,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const id=path.split("/")[3];
     const file=await env.EDGEVAULT_DB.prepare("SELECT id,name,object_key FROM files WHERE id=? AND user_id=? AND status='uploaded'").bind(id,auth.user.id).first<{id:string,name:string,object_key:string}>();
     if(!file) return fail("File not found.",404);
-    return json({file:{id:file.id,name:file.name},download:await presignB2(env,"GET",file.object_key)});
+    return json({file:{id:file.id,name:file.name},download:await getStorageProvider(env).presign("GET",file.object_key)});
   }
   if (request.method === "DELETE" && path.startsWith("/v1/files/")) {
     const id=path.split("/")[3];
     const file=await env.EDGEVAULT_DB.prepare("SELECT id,object_key,status FROM files WHERE id=? AND user_id=?").bind(id,auth.user.id).first<{id:string,object_key:string,status:string}>();
     if(!file) return fail("File not found.",404);
     if(file.status === "uploaded") {
-      const signed=await presignB2(env,"DELETE",file.object_key);
+      const signed=await getStorageProvider(env).presign("DELETE",file.object_key);
       const removed=await fetch(signed.url,{method:"DELETE"});
       if(!removed.ok && removed.status !== 404) return fail("Storage provider could not delete the object.",502);
     }
