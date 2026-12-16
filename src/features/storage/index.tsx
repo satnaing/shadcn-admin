@@ -68,9 +68,24 @@ export function StoragePage() {
     setBusy(true)
     try {
       const prepared = await storageApi.presignUpload(token, selectedBucket, selectedFile)
-      const uploaded = await fetch(prepared.upload.url, { method: prepared.upload.method, headers: prepared.upload.headers, body: selectedFile })
-      if (!uploaded.ok) throw new Error(`Storage upload failed (${uploaded.status}). Check the B2 bucket CORS configuration.`)
-      await storageApi.completeUpload(token, prepared.file.id)
+      let uploadResponseError: string | null = null
+      try {
+        const uploaded = await fetch(prepared.upload.url, { method: prepared.upload.method, headers: prepared.upload.headers, body: selectedFile })
+        if (!uploaded.ok) uploadResponseError = `B2 returned HTTP ${uploaded.status}`
+      } catch (error) {
+        // A browser can report a CORS/network error even after B2 has accepted the PUT.
+        uploadResponseError = error instanceof Error ? error.message : 'Upload response could not be read'
+      }
+      // Verify the object server-side regardless of the browser's PUT response.
+      // This avoids leaving successfully uploaded objects stuck in "pending" on CORS response failures.
+      try {
+        await storageApi.completeUpload(token, prepared.file.id)
+      } catch (verificationError) {
+        const detail = verificationError instanceof Error ? verificationError.message : 'Storage verification failed'
+        throw new Error(uploadResponseError
+          ? `Upload could not be confirmed (${uploadResponseError}). ${detail}`
+          : detail)
+      }
       setSelectedFile(null)
       toast.success('File uploaded and verified.')
       await load()
@@ -91,8 +106,14 @@ export function StoragePage() {
     if (!token) return
     try {
       const result = await storageApi.createShareLink(token, fileId)
-      await navigator.clipboard.writeText(result.shareUrl)
-      toast.success('Share link copied. It expires in 7 days.')
+      try {
+        await navigator.clipboard.writeText(result.shareUrl)
+        toast.success('Share link copied. It expires in 7 days.')
+      } catch {
+        // Clipboard access can be denied by browser permissions; still expose the created link.
+        window.prompt('Copy this share link (valid for 7 days):', result.shareUrl)
+        toast.success('Share link created. Copy it from the dialog.')
+      }
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to create share link.') }
   }
 
