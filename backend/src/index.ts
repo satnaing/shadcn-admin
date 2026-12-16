@@ -85,7 +85,7 @@ async function presignB2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", ke
   const endpoint = env.B2_ENDPOINT, bucket = env.B2_BUCKET, access = env.B2_KEY_ID, secret = env.B2_APPLICATION_KEY;
   if (!endpoint || !bucket || !access || !secret) throw new Error("Backblaze B2 is not configured. Set B2_ENDPOINT, B2_BUCKET, B2_KEY_ID and B2_APPLICATION_KEY.");
   const base = new URL(endpoint);
-  const region = env.B2_REGION || "us-west-004";
+  const region = env.B2_REGION || "us-east-005";
   const host = base.host;
   const prefix = base.pathname.endsWith("/") ? base.pathname.slice(0, -1) : base.pathname;
   const path = `${prefix}/${encodeRFC3986(bucket)}/${key.split("/").map(encodeRFC3986).join("/")}`;
