@@ -6,6 +6,11 @@ on:
     branches: [main, edgevault-integration]
     paths:
       - "backend/**"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [main, edgevault-integration]
