@@ -112,7 +112,6 @@ export function Dashboard() {
 
 const topNav = [
   { title: 'Overview', href: '/', isActive: true, disabled: false },
-  { title: 'Buckets', href: '/buckets', isActive: false, disabled: true },
-  { title: 'Files', href: '/files', isActive: false, disabled: true },
-  { title: 'API Keys', href: '/api-keys', isActive: false, disabled: true },
+  { title: 'Storage', href: '/storage', isActive: false, disabled: false },
+  { title: 'API Keys', href: '/api-keys', isActive: false, disabled: false },
 ]

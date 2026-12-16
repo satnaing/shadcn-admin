@@ -96,7 +96,7 @@ export function ApiKeysPage() {
           <CardContent>
             {items.length === 0 && !loading ? <p className='text-sm text-muted-foreground'>No active API keys.</p> : <div className='space-y-2'>
               {items.map((key) => <div key={key.id} className='flex flex-wrap items-center justify-between gap-3 rounded-md border p-3'>
-                <div className='min-w-0'><p className='text-sm font-medium'>{key.name}</p><p className='text-xs text-muted-foreground'><code>{key.key_prefix}...</code> · Created {new Date(key.created_at).toLocaleDateString()} · {key.expires_at ? `Expires ${new Date(key.expires_at).toLocaleDateString()}` : 'No expiration'}</p></div>
+                <div className='min-w-0'><p className='text-sm font-medium'>{key.name}</p><p className='text-xs text-muted-foreground'><code>{key.key_prefix}...</code>  |  Created {new Date(key.created_at).toLocaleDateString()}  |  {key.expires_at ? `Expires ${new Date(key.expires_at).toLocaleDateString()}` : 'No expiration'}</p></div>
                 <Button variant='destructive' size='sm' disabled={busy} onClick={() => void revokeKey(key)}><Trash2 />Revoke</Button>
               </div>)}
             </div>}

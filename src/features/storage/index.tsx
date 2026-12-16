@@ -83,7 +83,7 @@ export function StoragePage() {
     if (!token) return
     try {
       const result = await storageApi.presignDownload(token, fileId)
-      window.open(result.download.url, '_blank', 'noopener,noreferrer')
+      window.location.assign(result.download.url)
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to download file.') }
   }
 
@@ -128,7 +128,7 @@ export function StoragePage() {
               <div className='space-y-2'>
                 {buckets.map((bucket) => (
                   <button key={bucket.id} type='button' onClick={() => setSelectedBucket(bucket.id)} className={`flex w-full items-center justify-between rounded-md border p-3 text-left ${selectedBucket === bucket.id ? 'border-primary bg-accent' : 'hover:bg-accent/50'}`}>
-                    <span className='flex items-center gap-2'><HardDrive className='h-4 w-4 text-muted-foreground' /><span><span className='block text-sm font-medium'>{bucket.name}</span><span className='text-xs text-muted-foreground'>{bucket.provider} · {bucket.status}</span></span></span>
+                    <span className='flex items-center gap-2'><HardDrive className='h-4 w-4 text-muted-foreground' /><span><span className='block text-sm font-medium'>{bucket.name}</span><span className='text-xs text-muted-foreground'>{bucket.provider}  |  {bucket.status}</span></span></span>
                     <span className='text-xs text-muted-foreground'>{new Date(bucket.created_at).toLocaleDateString()}</span>
                   </button>
                 ))}
@@ -148,7 +148,7 @@ export function StoragePage() {
                 <label className='block space-y-1 text-sm font-medium'>File
                   <Input type='file' onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} />
                 </label>
-                {selectedFile && <p className='text-xs text-muted-foreground'>{selectedFile.name} · {formatBytes(selectedFile.size)}</p>}
+                {selectedFile && <p className='text-xs text-muted-foreground'>{selectedFile.name}  |  {formatBytes(selectedFile.size)}</p>}
                 <Button type='submit' disabled={busy || !selectedBucket || !selectedFile}><CloudUpload />{busy ? 'Working...' : 'Upload file'}</Button>
               </form>
             </CardContent>
@@ -163,7 +163,7 @@ export function StoragePage() {
                   <div key={file.id} className='flex flex-wrap items-center justify-between gap-3 rounded-md border p-3'>
                     <div className='min-w-0'>
                       <p className='truncate text-sm font-medium'>{file.name}</p>
-                      <p className='text-xs text-muted-foreground'>{bucketNames.get(file.bucket_id) || 'Bucket'} · {formatBytes(file.size_bytes)} · {file.status}</p>
+                      <p className='text-xs text-muted-foreground'>{bucketNames.get(file.bucket_id) || 'Bucket'}  |  {formatBytes(file.size_bytes)}  |  {file.status}</p>
                     </div>
                     <div className='flex gap-2'>
                       <Button variant='outline' size='sm' onClick={() => void downloadFile(file.id)} disabled={file.status !== 'uploaded'}><Download />Download</Button>
