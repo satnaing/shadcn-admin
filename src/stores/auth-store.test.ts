@@ -10,7 +10,7 @@ const sampleUser = {
   email: 'user@example.com',
   id: 'user-1',
   role: 'user',
-}
+} as const
 
 describe('useAuthStore', () => {
   beforeEach(() => {
