@@ -5,6 +5,8 @@ export type DashboardSummary = { buckets: number; files: number; storageBytes: n
 export type StorageBucket = { id: string; name: string; provider: string; status: string; created_at: string };
 export type StoredFile = { id: string; bucket_id: string; name: string; object_key: string; size_bytes: number; content_type: string; status: string; created_at: string };
 export type PresignedUpload = { file: { id: string; name: string; sizeBytes: number; status: string }; upload: { url: string; method: string; headers: Record<string, string>; expiresIn: number } };
+export type ApiKey = { id: string; name: string; key_prefix: string; last_used_at: string | null; expires_at: string | null; created_at: string };
+export type CreatedApiKey = { id: string; name: string; prefix: string; apiKey: string; expiresAt: string | null; warning: string };
 export async function edgeVaultRequest<T>(path: string, options: RequestInit & { token?: string } = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
@@ -32,4 +34,9 @@ export const storageApi = {
   completeUpload: (token: string, fileId: string) => edgeVaultRequest<{ id: string; status: string; sizeBytes: number }>(`/v1/files/${encodeURIComponent(fileId)}/complete`, { method: 'POST', token }),
   presignDownload: (token: string, fileId: string) => edgeVaultRequest<{ file: { id: string; name: string }; download: { url: string; method: string; expiresIn: number } }>(`/v1/files/${encodeURIComponent(fileId)}/presign-download`, { method: 'POST', token }),
   deleteFile: (token: string, fileId: string) => edgeVaultRequest<{ ok: boolean }>(`/v1/files/${encodeURIComponent(fileId)}`, { method: 'DELETE', token }),
+};
+export const apiKeysApi = {
+  list: (token: string) => edgeVaultRequest<{ items: ApiKey[] }>('/v1/api-keys', { token }),
+  create: (token: string, name: string, expiresInDays?: number) => edgeVaultRequest<CreatedApiKey>('/v1/api-keys', { method: 'POST', token, body: JSON.stringify({ name, ...(expiresInDays ? { expiresInDays } : {}) }) }),
+  revoke: (token: string, id: string) => edgeVaultRequest<{ ok: boolean }>(`/v1/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
 };
