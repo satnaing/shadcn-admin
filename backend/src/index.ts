@@ -18,7 +18,7 @@ const fail = (message: string, status = 400) => json({ error: { message } }, sta
 const now = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
 const enc = new TextEncoder();
-const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
 const fromB64url = (value: string) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)), c => c.charCodeAt(0));
 async function sha256(value: string) { return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(value))); }
 async function hmac(key: ArrayBuffer | Uint8Array, value: string) {
@@ -74,15 +74,15 @@ async function presignB2(env: Env, method: "PUT" | "GET", key: string, contentTy
   const base = new URL(endpoint);
   const region = env.B2_REGION || "us-west-004";
   const host = base.host;
-  const path = `${base.pathname.replace(/\\/$/, "")}/${encodeRFC3986(bucket)}/${key.split("/").map(encodeRFC3986).join("/")}`;
-  const date = new Date().toISOString().replace(/[:-]|\\.\\d{3}/g, "");
+  const prefix = base.pathname.endsWith("/") ? base.pathname.slice(0, -1) : base.pathname;
+  const date = new Date().toISOString().replaceAll("-", "").replaceAll(":", "").replaceAll(".", "");
   const day = date.slice(0, 8), scope = `${day}/${region}/s3/aws4_request`;
   const params: Record<string,string> = { "X-Amz-Algorithm":"AWS4-HMAC-SHA256", "X-Amz-Credential": `${access}/${scope}`, "X-Amz-Date":date, "X-Amz-Expires":"900", "X-Amz-SignedHeaders": method === "PUT" ? "content-type;host" : "host" };
   const canonicalQuery = Object.keys(params).sort().map(k => `${encodeRFC3986(k)}=${encodeRFC3986(params[k])}`).join("&");
-  const canonicalHeaders = method === "PUT" ? `content-type:${contentType}\\nhost:${host}\\n` : `host:${host}\\n`;
+  const canonicalHeaders = method === "PUT" ? `content-type:${contentType}\nhost:${host}\n` : `host:${host}\n`;
   const signedHeaders = method === "PUT" ? "content-type;host" : "host";
-  const canonical = [method,path,canonicalQuery,canonicalHeaders,signedHeaders,"UNSIGNED-PAYLOAD"].join("\\n");
-  const stringToSign = ["AWS4-HMAC-SHA256",date,scope,hex(await sha256(canonical))].join("\\n");
+  const canonical = [method,path,canonicalQuery,canonicalHeaders,signedHeaders,"UNSIGNED-PAYLOAD"].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256",date,scope,hex(await sha256(canonical))].join("\n");
   const kDate = await hmac(enc.encode("AWS4" + secret), day);
   const kRegion = await hmac(kDate, region), kService = await hmac(kRegion, "s3"), kSigning = await hmac(kService, "aws4_request");
   params["X-Amz-Signature"] = hex(await hmac(kSigning, stringToSign));
