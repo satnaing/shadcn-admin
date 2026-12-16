@@ -1,0 +1,18 @@
+{
+  "name": "@edgevault/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "d1:local": "wrangler d1 migrations apply edgevault-db --local",
+    "d1:remote": "wrangler d1 migrations apply edgevault-db --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20261216.0",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.45.0"
+  }
+}
