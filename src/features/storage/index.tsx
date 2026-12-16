@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CloudUpload, Download, HardDrive, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { CloudUpload, Copy, Download, HardDrive, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { storageApi, type StorageBucket, type StoredFile } from '@/lib/edgevault-api'
 import { useAuthStore } from '@/stores/auth-store'
@@ -87,6 +87,15 @@ export function StoragePage() {
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to download file.') }
   }
 
+  async function shareFile(fileId: string) {
+    if (!token) return
+    try {
+      const result = await storageApi.createShareLink(token, fileId)
+      await navigator.clipboard.writeText(result.shareUrl)
+      toast.success('Share link copied. It expires in 7 days.')
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to create share link.') }
+  }
+
   async function removeFile(fileId: string) {
     if (!token || !window.confirm('Delete this file from storage?')) return
     setBusy(true)
@@ -167,6 +176,7 @@ export function StoragePage() {
                     </div>
                     <div className='flex gap-2'>
                       <Button variant='outline' size='sm' onClick={() => void downloadFile(file.id)} disabled={file.status !== 'uploaded'}><Download />Download</Button>
+                      <Button variant='outline' size='sm' onClick={() => void shareFile(file.id)} disabled={file.status !== 'uploaded' || busy}><Share2 />Share link</Button>
                       <Button variant='destructive' size='sm' onClick={() => void removeFile(file.id)} disabled={busy}><Trash2 />Delete</Button>
                     </div>
                   </div>
