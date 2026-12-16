@@ -38,7 +38,19 @@ export function StoragePage() {
     try {
       const [bucketResult, fileResult] = await Promise.all([storageApi.buckets(token), storageApi.files(token)])
       setBuckets(bucketResult.items)
-      setFiles(fileResult.items)
+      // Recover uploads that reached B2 but whose browser-side PUT response was blocked by CORS.
+      const pendingFiles = fileResult.items.filter((file) => file.status === 'pending')
+      if (pendingFiles.length) {
+        const checks = await Promise.allSettled(pendingFiles.map((file) => storageApi.completeUpload(token, file.id)))
+        if (checks.some((result) => result.status === 'fulfilled')) {
+          const refreshedFiles = await storageApi.files(token)
+          setFiles(refreshedFiles.items)
+        } else {
+          setFiles(fileResult.items)
+        }
+      } else {
+        setFiles(fileResult.items)
+      }
       if (!selectedBucket && bucketResult.items.length) setSelectedBucket(bucketResult.items[0].id)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to load storage.')
