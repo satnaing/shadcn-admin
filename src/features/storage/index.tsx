@@ -82,7 +82,7 @@ export function StoragePage() {
       const prepared = await storageApi.presignUpload(token, selectedBucket, selectedFile)
       let uploadResponseError: string | null = null
       try {
-        if (selectedFile.size <= 90 * 1024 * 1024) {
+        if (selectedFile.size <= 50 * 1024 * 1024) {
           // Proxy small/medium uploads through the Worker to avoid browser-to-B2 CORS failures.
           await storageApi.uploadFile(token, prepared.file.id, selectedFile)
         } else {
