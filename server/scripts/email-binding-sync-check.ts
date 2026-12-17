@@ -24,7 +24,14 @@
  *      同供应商下的大小写变体 409、跨供应商仍放行（TASK-054：唯一索引区分大小写，
  *      必须由 `beforeWrite` 兜住，邮箱管理页「编辑」保存正走这条路径）。
  *   ⑩ 判重以「本次改动后的身份是否变化」为准：PATCH 只改 `poolId` 挪进别人的格子仍 409（N1）；
- *      存量重复行只改 `remark` 等非身份字段则放行，不再恒 409（N2）。
+ *      存量重复行只改 `remark` 等非身份字段则放行，不再恒 409（N2）；
+ *   ⑪ 客户到期后的双时钟流转：客户到期只看业务周期 `customers.expire_at`——
+ *      到期 + 订阅链接未到期 ⇒ 归档后订阅只留订阅管理；
+ *      到期 + 订阅链接也到期 ⇒ 回落邮箱管理且订阅管理不再显示；
+ *      未到期 + 订阅链接到期 ⇒ 不归档（不被订阅时钟误导）；
+ *      另覆盖 expire_at 为 NULL、24h 宽限期内、同客户多订阅混合到期与续费回流边界；
+ *   ⑫ 订阅 email 创建必填（人类裁决 2026-12-17）：POST 缺失/null/空串/非法 → 400，
+ *      PATCH 经 .partial() 可省略但禁止清空成 null/空串（场景 17）。
  *
  * 隔离：库文件位于 `AI_DATA_DIR ?? E:/AiData` 下的临时目录，**不触碰** `server/data/app.db`；
  * 目录末尾打印、**不自动删**（供人工复查，与 `restore-apply-check.ts` 一致）。
@@ -168,6 +175,29 @@ async function main() {
       body: JSON.stringify(body),
     })
     return { status: res.status, json: (await res.json()) as Record<string, unknown> }
+  }
+
+  function setCustomerExpire(customerId: number, expireAt: number) {
+    db.update(customers)
+      .set({ expireAt: new Date(expireAt) })
+      .where(eq(customers.id, customerId))
+      .run()
+  }
+
+  /** 订阅管理列表可见的订阅 id（走真实 GET / 的归属过滤） */
+  async function listedSubscriptionIds(includeFallenBack = false): Promise<number[]> {
+    const res = await resourceRoutes.request(
+      `/subscriptions?page=1&pageSize=200&includeFallenBack=${includeFallenBack}`
+    )
+    const json = (await res.json()) as { items?: { id: number }[] }
+    return (json.items ?? []).map((row) => row.id)
+  }
+
+  /** 邮箱管理列表可见的邮箱（走真实 GET / 的归属过滤） */
+  async function listedEmails(): Promise<string[]> {
+    const res = await resourceRoutes.request('/email-bindings?page=1&pageSize=200')
+    const json = (await res.json()) as { items?: { email: string }[] }
+    return (json.items ?? []).map((row) => row.email)
   }
 
   // —— 场景 1：同时换邮箱与换链接（需求主场景）——
@@ -633,6 +663,206 @@ async function main() {
       '对照组：409 文案仍为既有 uniqueHint',
       dup.json.message === '该邮箱已绑定同一供应商下的订阅，请直接编辑已有绑定',
       dup.json.message
+    )
+  }
+
+  // —— 场景 13～16：客户到期后的双时钟状态流转 ——
+  // 客户到期只按 customers.expire_at（业务周期）；订阅链接到期只按 subscriptions.expire_at。
+  // 两者独立判断形成的四种组合 + NULL / 宽限期 / 续费回流边界，全部落在两个列表的可见性上。
+  const HOUR = 3600 * 1000
+
+  console.log('\n场景 13：客户业务周期到期 + 订阅链接未到期 ⇒ 归档，订阅只留在订阅管理')
+  {
+    reset()
+    const poolId = seedPool()
+    const cust = seedCustomer('客户-链接未到期', 'live@x.com', poolId)
+    setCustomerExpire(cust, Date.now() - HOUR)
+    const sub = seedSubscription(cust, poolId, 'https://live.example/1', Date.now() + 24 * HOUR)
+    seedBinding('live@x.com', poolId, sub)
+
+    const result = runCustomerArchiveScan()
+    check(
+      '归档计数：1 个客户，订阅计入「留订阅管理」而非「回落」',
+      result.archived === 1 &&
+        result.keptInSubscriptions === 1 &&
+        result.fallbackToEmails === 0,
+      result
+    )
+    check('客户行已归档删除', !db.select().from(customers).all().some((r) => r.id === cust))
+    check('订阅解除客户归属', subOwner(sub) === null)
+    check('订阅仍在订阅管理列表', (await listedSubscriptionIds()).includes(sub))
+    check('邮箱不出现在邮箱管理列表', !(await listedEmails()).includes('live@x.com'))
+    check('三要素绑定未被改写', bindingOf('live@x.com', poolId)?.subscriptionId === sub)
+  }
+
+  console.log('\n场景 14：客户业务周期到期 + 订阅链接也到期 ⇒ 回落邮箱管理，订阅管理不再显示')
+  {
+    reset()
+    const poolId = seedPool()
+    const cust = seedCustomer('客户-链接已到期', 'fallback@x.com', poolId)
+    setCustomerExpire(cust, Date.now() - HOUR)
+    const sub = seedSubscription(cust, poolId, 'https://fallback.example/1', Date.now() - 48 * HOUR)
+    seedBinding('fallback@x.com', poolId, sub)
+
+    const result = runCustomerArchiveScan()
+    check(
+      '归档计数：1 个客户，订阅计入「回落邮箱管理」',
+      result.archived === 1 &&
+        result.fallbackToEmails === 1 &&
+        result.keptInSubscriptions === 0,
+      result
+    )
+    check('客户行已归档删除', !db.select().from(customers).all().some((r) => r.id === cust))
+    check('订阅解除客户归属', subOwner(sub) === null)
+    check('订阅不再出现在订阅管理列表', !(await listedSubscriptionIds()).includes(sub))
+    check(
+      '全量查找逃生口可用（下拉/URL 匹配不丢回落订阅）',
+      (await listedSubscriptionIds(true)).includes(sub)
+    )
+    check('对应邮箱出现在邮箱管理列表', (await listedEmails()).includes('fallback@x.com'))
+    check(
+      'GET /subscriptions/:id 仍可访问（归属过滤只作用于列表）',
+      (await resourceRoutes.request(`/subscriptions/${sub}`)).status === 200
+    )
+    check('绑定 subscription_id 未被改写', bindingOf('fallback@x.com', poolId)?.subscriptionId === sub)
+  }
+
+  console.log('\n场景 15：客户业务周期未到期 + 订阅链接已到期 ⇒ 不归档，订阅仍归客户且在订阅管理')
+  {
+    reset()
+    const poolId = seedPool()
+    const cust = seedCustomer('客户-业务周期未到期', 'active@x.com', poolId)
+    setCustomerExpire(cust, Date.now() + 24 * HOUR)
+    const sub = seedSubscription(cust, poolId, 'https://active.example/1', Date.now() - 48 * HOUR)
+    seedBinding('active@x.com', poolId, sub)
+
+    const result = runCustomerArchiveScan()
+    check(
+      '不因订阅链接到期而误判客户到期（归档 0，回落 0）',
+      result.archived === 0 && result.fallbackToEmails === 0,
+      result
+    )
+    check('客户行保留', db.select().from(customers).all().some((r) => r.id === cust))
+    check('订阅仍归属该客户', subOwner(sub) === cust)
+    check('订阅仍在订阅管理列表', (await listedSubscriptionIds()).includes(sub))
+    check('邮箱不回落', !(await listedEmails()).includes('active@x.com'))
+  }
+
+  console.log('\n场景 16：边界——NULL / 24h 宽限期 / 同客户多订阅混合到期 / 续费回流')
+  {
+    reset()
+    const poolId = seedPool()
+    const cust = seedCustomer('客户-多订阅', 'multi@x.com', poolId)
+    setCustomerExpire(cust, Date.now() - HOUR)
+    // 同一客户下三条订阅：expire_at 为 NULL、宽限期内（1h）、已超宽限（48h）
+    const subNull = seedSubscription(cust, poolId, 'https://null.example/1', null)
+    const subGrace = seedSubscription(cust, poolId, 'https://grace.example/1', Date.now() - HOUR)
+    const subOld = seedSubscription(cust, poolId, 'https://old.example/1', Date.now() - 48 * HOUR)
+    seedBinding('null@x.com', poolId, subNull)
+    seedBinding('grace@x.com', poolId, subGrace)
+    seedBinding('old@x.com', poolId, subOld)
+
+    const result = runCustomerArchiveScan()
+    check(
+      '一个客户的多条订阅按链接时钟独立分流（留 2 / 回落 1）',
+      result.archived === 1 && result.keptInSubscriptions === 2 && result.fallbackToEmails === 1,
+      result
+    )
+    const visibleSubs = await listedSubscriptionIds()
+    const visibleEmails = await listedEmails()
+    check(
+      'NULL 与宽限期内的订阅仍在订阅管理',
+      visibleSubs.includes(subNull) && visibleSubs.includes(subGrace),
+      visibleSubs
+    )
+    check(
+      'NULL 与宽限期内的邮箱不回落（与订阅管理无空窗/重叠）',
+      !visibleEmails.includes('null@x.com') && !visibleEmails.includes('grace@x.com'),
+      visibleEmails
+    )
+    check('已超宽限的订阅从订阅管理消失', !visibleSubs.includes(subOld), visibleSubs)
+    check('已超宽限的邮箱出现在邮箱管理', visibleEmails.includes('old@x.com'), visibleEmails)
+
+    // 续费：把已回落的订阅 expire_at 更新到未来 ⇒ 自动回到订阅管理、从邮箱管理消失
+    const renewed = await patchJson(`/subscriptions/${subOld}`, {
+      expireAt: Date.now() + 48 * HOUR,
+    })
+    check('续费 PATCH 成功', renewed.status === 200, renewed)
+    check('续费后订阅自动回到订阅管理', (await listedSubscriptionIds()).includes(subOld))
+    check('续费后邮箱自动从邮箱管理消失', !(await listedEmails()).includes('old@x.com'))
+  }
+
+  // —— 场景 17：订阅 email 创建必填（人类裁决 2026-12-17：所有订阅都关联邮箱）——
+  // 走真实 CRUD 校验：POST 缺失/null/空串/非法 → 400；合法 → 201；
+  // PATCH 经 .partial() 可省略 email，但显式 null/空串/非法仍 400（禁止清空）。
+  console.log('\n场景 17：订阅 email 必填契约（POST 拒缺失/null，PATCH 禁清空）')
+  {
+    reset()
+    const poolId = seedPool()
+    const base = { url: 'https://required.example/1', poolId }
+
+    const missing = await postJson('/subscriptions', base)
+    check(
+      '创建缺 email → 400「邮箱不能为空」',
+      missing.status === 400 && missing.json.message === '邮箱不能为空',
+      missing
+    )
+    const nullEmail = await postJson('/subscriptions', { ...base, email: null })
+    check(
+      '创建 email=null → 400「邮箱不能为空」',
+      nullEmail.status === 400 && nullEmail.json.message === '邮箱不能为空',
+      nullEmail
+    )
+    const emptyEmail = await postJson('/subscriptions', { ...base, email: '' })
+    check(
+      '创建 email 空串 → 400「邮箱格式不正确」',
+      emptyEmail.status === 400 && emptyEmail.json.message === '邮箱格式不正确',
+      emptyEmail
+    )
+    const badEmail = await postJson('/subscriptions', { ...base, email: 'not-an-email' })
+    check(
+      '创建 email 非法 → 400「邮箱格式不正确」',
+      badEmail.status === 400 && badEmail.json.message === '邮箱格式不正确',
+      badEmail
+    )
+    const ok = await postJson('/subscriptions', { ...base, email: 'required@x.com' })
+    check(
+      '创建带合法 email → 201 且回显',
+      ok.status === 201 && ok.json.email === 'required@x.com',
+      ok
+    )
+    const subId = ok.json.id as number
+
+    // PATCH 省略 email：只改其它字段照常成功（.partial() 对必填字段降级为可选）
+    const rename = await patchJson(`/subscriptions/${subId}`, { name: '改名' })
+    check(
+      'PATCH 省略 email → 200，邮箱保持原值',
+      rename.status === 200 && rename.json.email === 'required@x.com',
+      rename
+    )
+    const clearNull = await patchJson(`/subscriptions/${subId}`, { email: null })
+    check(
+      'PATCH email=null → 400（禁止清空）',
+      clearNull.status === 400 && clearNull.json.message === '邮箱不能为空',
+      clearNull
+    )
+    const clearEmpty = await patchJson(`/subscriptions/${subId}`, { email: '' })
+    check(
+      'PATCH email 空串 → 400（禁止清空）',
+      clearEmpty.status === 400 && clearEmpty.json.message === '邮箱格式不正确',
+      clearEmpty
+    )
+    const changeBad = await patchJson(`/subscriptions/${subId}`, { email: 'bad' })
+    check(
+      'PATCH email 非法 → 400',
+      changeBad.status === 400 && changeBad.json.message === '邮箱格式不正确',
+      changeBad
+    )
+    const changeOk = await patchJson(`/subscriptions/${subId}`, { email: 'changed@x.com' })
+    check(
+      'PATCH 合法新邮箱 → 200 且回显',
+      changeOk.status === 200 && changeOk.json.email === 'changed@x.com',
+      changeOk
     )
   }
 

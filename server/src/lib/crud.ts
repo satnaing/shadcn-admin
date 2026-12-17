@@ -81,8 +81,11 @@ export interface CrudOptions {
    *
    * 只作用于 `GET /`（列表与 total 同步收敛），**不作用于** `GET /:id` / 写入 / 删除：
    * 否则列表外的记录会连带无法查看与编辑，语义过强。
+   *
+   * 入参为本请求的 query，供少数「全量查找」场景显式关闭固定条件（如订阅下拉选项）；
+   * 默认路径必须保持过滤开启。
    */
-  listCondition?: () => SQL | undefined
+  listCondition?: (query?: Record<string, string>) => SQL | undefined
 }
 
 function serialize<T>(row: Record<string, unknown>): T {
@@ -185,7 +188,7 @@ export function createCrudRoutes(opts: CrudOptions): Hono {
 
     const conditions: SQL[] = []
     // 固定归属条件先入链：它与关键字/筛选是 AND 关系（不属于关键字 OR 组）
-    const baseCondition = listCondition?.()
+    const baseCondition = listCondition?.(query)
     if (baseCondition) conditions.push(baseCondition)
     const keyword = (query.q ?? '').trim()
     if (keyword) {

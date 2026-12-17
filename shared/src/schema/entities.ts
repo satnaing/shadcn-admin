@@ -167,8 +167,29 @@ export const subscriptionInputSchema = z.object({
   url: z.string().min(1, '订阅地址不能为空'),
   customerId: idSchema.nullable().optional(),
   poolId: idSchema.nullable().optional(),
-  /** 该订阅的邮箱标识；保存订阅时按「邮箱 + 供应商」同步到邮箱管理 */
-  email: z.string().email('邮箱格式不正确').nullable().optional(),
+  /**
+   * 该订阅的邮箱标识；保存订阅时按「邮箱 + 供应商」同步到邮箱管理。
+   *
+   * **创建必填且不可为 null**（人类裁决 2026-12-17）：所有订阅都必须关联邮箱，
+   * 这样订阅到期回落到邮箱管理时必然有 `email_bindings` 行可承接，
+   * 不会出现「订阅管理隐藏、邮箱管理也没行」两边都看不到的记录。
+   *
+   * PATCH 经 `crud.ts` 的 `.partial()`：本字段可**省略**（只改其它字段的局部更新），
+   * 但显式传 `null` / 空串 / 非法邮箱一律 400 ⇒ **禁止把已有邮箱清空**。
+   * 与 `Customer.expireAt` 同款字段级写法，**不得**加对象级 refine
+   * （zod 4 对含 refinement 的对象调 `.partial()` 会抛错，见上方 expireAt 注释）。
+   *
+   * 注：zod 4 已移除 v3 的 `required_error` / `invalid_type_error` 参数（传了会被
+   * 静默忽略），自定义「不能为空」文案须用 `error` 函数按 `iss.input` 区分缺失/null。
+   */
+  email: z
+    .string({
+      error: (iss) =>
+        iss.input === undefined || iss.input === null
+          ? '邮箱不能为空'
+          : undefined,
+    })
+    .email('邮箱格式不正确'),
   trafficUsed: z.number().int().nonnegative().default(0),
   trafficTotal: z.number().int().nonnegative().nullable().optional(),
   expireAt: z.number().int().nullable().optional(),
@@ -189,6 +210,13 @@ export const subscriptionSchema = subscriptionInputSchema.extend({
   lastError: z.string().nullable(),
   createdAt: z.number().int(),
   updatedAt: z.number().int(),
+  /**
+   * **显式覆写**：入参侧 `email` 已改为创建必填非空，但**历史数据**中已存在
+   * `email IS NULL` 的行（不回填、不迁移，与 `Customer.expireAt` 同口径）。
+   * 若不覆写，`Subscription.email` 会被派生为 `string`，类型即**说谎**
+   * （声称非空而运行时为 null）⇒ 覆写保持 `string | null`。
+   */
+  email: z.string().email().nullable(),
 })
 export type SubscriptionInput = z.infer<typeof subscriptionInputSchema>
 export type Subscription = z.infer<typeof subscriptionSchema>

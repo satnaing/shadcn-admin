@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, eq, exists, inArray, isNull, like, lte, max, ne, or, sql } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNull, like, max, ne, not, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   categoryInputSchema,
@@ -21,6 +21,8 @@ import {
 import { createCrudRoutes, parseId, serialize } from '../lib/crud.js'
 import { db } from '../db/index.js'
 import { reload as reloadScheduler } from '../services/scheduler.js'
+import { writeLog } from '../services/logger.js'
+import { fallbackToEmailCondition } from '../services/subscription-ownership.js'
 
 /**
  * `(email, pool_id)` 冲突时返回给用户的提示。
@@ -29,15 +31,6 @@ import { reload as reloadScheduler } from '../services/scheduler.js'
  * 同一邮箱在同一供应商下只能有一条绑定，命中即返回这段文案，不做静默改名。
  */
 const EMAIL_BINDING_UNIQUE_HINT = '该邮箱已绑定同一供应商下的订阅，请直接编辑已有绑定'
-
-/**
- * 订阅到期后「回落到邮箱管理」的宽限期（TASK-053，人类裁决：到期后 24h）。
- *
- * 目的：给续费留操作窗口，同时避免上游同步轻微抖动导致记录在
- * 「订阅管理 ↔ 邮箱管理」之间反复跳转。判据见 `/email-bindings` 的 `listCondition`。
- */
-const EMAIL_FALLBACK_GRACE_MS = 24 * 60 * 60 * 1000
-import { writeLog } from '../services/logger.js'
 
 /**
  * 6 个资源的 CRUD 路由。
@@ -202,6 +195,22 @@ resourceRoutes.route(
       lastRunAt: subscriptions.lastRunAt,
     },
     dateKeys: ['expireAt'],
+    /**
+     * 归属互斥（客户到期后的状态流转）：已回落到邮箱管理的订阅**不再**出现在订阅管理。
+     *
+     * 判据与 `/email-bindings` 共用 `fallbackToEmailCondition()`（订阅无客户 + 订阅链接
+     * 到期超 24h 宽限），两边每次请求同步求值 ⇒ 同一条订阅只在一侧可见，既不会
+     * 「两边都显示」，也不会在回落的 24h 窗口里「两边都看不到」。
+     *
+     * 与 `listCondition` 的通行语义一致：只过滤 `GET /`，`GET /:id` / 编辑 / 删除不受影响——
+     * 否则用户无法给已回落的订阅续费；续费把 `expireAt` 更新到未来后会自动回到本列表。
+     * 「客户是否到期」由 `customer-archive.ts` 只看 `customers.expire_at` 判定，与本条件无关。
+     *
+     * 逃生口：`?includeFallenBack=true` 仅供内部下拉/映射类全量查找使用（邮箱编辑绑定目标、
+     * 客户表单按 URL 匹配订阅），订阅管理页不得携带该参数。
+     */
+    listCondition: (query) =>
+      query?.includeFallenBack === 'true' ? undefined : not(fallbackToEmailCondition()),
     // 写入后热重载调度器（TASK-021）：新建/改 cron/删除后立即生效，
     // 无需手动点「重载调度」或重启。同步引擎等服务层直写不经 CRUD，不会触发
     afterWrite: () => {
@@ -353,15 +362,19 @@ resourceRoutes.route(
       return { status: 409, message: EMAIL_BINDING_UNIQUE_HINT }
     },
     /**
-     * 归属派生（TASK-053）：邮箱管理只承载「仅注册」与「到期回落」两类记录。
+     * 归属派生：邮箱管理只承载「仅注册」与「到期回落」两类记录。
      *
      * - 仅注册（E1）：`subscription_id IS NULL` —— 注册了账号但未买订阅；
-     * - 到期回落（E4）：挂了订阅、该订阅**无客户**且已过期超过 24h 宽限期。
+     * - 到期回落（E4）：挂了订阅、该订阅**无客户**且**订阅链接**到期超 24h 宽限期。
      *
-     * 其余（未到期 / 到期未满 24h / 已分配客户）都归订阅管理，这里不显示。
+     * 判据与 `/subscriptions` 的排除条件共用 `fallbackToEmailCondition()`，保证
+     * 「客户业务周期到期 + 订阅链接到期」的订阅只出现在邮箱管理、不再出现在订阅管理。
+     * 「客户是否到期」不在这里判断——那只决定客户行是否被归档（见 `customer-archive.ts`），
+     * 与订阅链接时钟完全独立：客户到期但链接未到期时，订阅仍留在订阅管理。
+     *
      * 「回落」是**纯展示派生**：binding 行与 `subscription_id` 一律不动，
      * 因此不存在写库副作用，也不会与订阅同步抢写。
-     * `subscriptions.expire_at` 为 NULL 表示未拿到有效期，按「未到期」处理（`lte` 天然不命中）。
+     * `subscriptions.expire_at` 为 NULL 表示未拿到有效期，按「未到期」处理。
      */
     listCondition: () =>
       or(
@@ -373,11 +386,7 @@ resourceRoutes.route(
             .where(
               and(
                 eq(subscriptions.id, emailBindings.subscriptionId),
-                isNull(subscriptions.customerId),
-                lte(
-                  subscriptions.expireAt,
-                  new Date(Date.now() - EMAIL_FALLBACK_GRACE_MS)
-                )
+                fallbackToEmailCondition()
               )
             )
         )

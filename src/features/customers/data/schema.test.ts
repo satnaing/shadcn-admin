@@ -26,6 +26,9 @@ function makeSub(overrides: Partial<Subscription> = {}): Subscription {
     url: 'https://a.example/sub',
     customerId: 3,
     poolId: 5,
+    // 2026-12-17 起输出 schema 的 email 为 string | null（不再 optional），
+    // 夹具必须显式给默认值，否则 Partial 展开后 undefined 不满足类型
+    email: 'sub@example.com',
     trafficUsed: 1024,
     trafficTotal: 50 * GB,
     expireAt: Date.UTC(2027, 0, 1),
@@ -486,13 +489,14 @@ describe('buildSubscriptionInput', () => {
         makeSub({ email: 'keep@example.com' })
       ).email
     ).toBe('keep@example.com')
-    // 客户未填邮箱且无匹配订阅 → null
+    // 客户未填邮箱且无匹配订阅 → 省略键（email 已是创建必填 string，不再产 null；
+    // 表单的条件必填已拦下「有链接无邮箱」，此分支不再由表单触达）
     expect(
       buildSubscriptionInput(
         { ...base, subscriptionUrl: 'u' },
         { id: 3, name: 'x', poolId: null }
       ).email
-    ).toBeNull()
+    ).toBeUndefined()
   })
 
   it('流量上限 GB → 字节；到期时间 Date → epoch ms', () => {
@@ -611,6 +615,70 @@ describe('customerFormSchema.expireAt 必填（TASK-041，AC-1）', () => {
     })
     expect(result.success).toBe(true)
     expect(result.data?.purchasedAt).toBeNull()
+  })
+})
+
+describe('customerFormSchema.email 条件必填（2026-12-17 人类裁决）', () => {
+  const validBase = {
+    ...emptyCustomerForm(),
+    name: '新客户',
+    expireAt: new Date('2027-01-01T00:00:00Z'),
+  }
+
+  it('填了订阅链接但邮箱为空串/纯空白 → 拒绝，提示挂在 email 字段', () => {
+    // 空串命中 emptyOrEmail 的 z.literal('')，由对象级 superRefine 给出条件必填提示
+    const empty = customerFormSchema.safeParse({
+      ...validBase,
+      subscriptionUrl: 'https://a.example/sub',
+      email: '',
+    })
+    expect(empty.success).toBe(false)
+    expect(
+      empty.error?.issues.find((i) => i.path.includes('email'))?.message
+    ).toBe('填写订阅链接时必须同时填写邮箱')
+    // 纯空白不是合法邮箱，union 先报格式错误（同样被拒、同样挂在 email 字段）
+    const blank = customerFormSchema.safeParse({
+      ...validBase,
+      subscriptionUrl: 'https://a.example/sub',
+      email: '   ',
+    })
+    expect(blank.success).toBe(false)
+    expect(
+      blank.error?.issues.find((i) => i.path.includes('email'))?.message
+    ).toBe('邮箱格式不正确')
+  })
+
+  it('填了订阅链接且邮箱合法 → 通过', () => {
+    expect(
+      customerFormSchema.safeParse({
+        ...validBase,
+        subscriptionUrl: 'https://a.example/sub',
+        email: 'a@example.com',
+      }).success
+    ).toBe(true)
+  })
+
+  it('无订阅链接（仅注册态）邮箱可留空；纯空白链接不算「填了」', () => {
+    expect(
+      customerFormSchema.safeParse({ ...validBase, email: '' }).success
+    ).toBe(true)
+    expect(
+      customerFormSchema.safeParse({
+        ...validBase,
+        subscriptionUrl: '   ',
+        email: '',
+      }).success
+    ).toBe(true)
+  })
+
+  it('邮箱格式校验不受条件必填影响：非法邮箱仍报格式错误', () => {
+    const result = customerFormSchema.safeParse({
+      ...validBase,
+      subscriptionUrl: 'https://a.example/sub',
+      email: 'not-an-email',
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0]?.message).toBe('邮箱格式不正确')
   })
 })
 

@@ -138,12 +138,22 @@ export function useBundleEmailBinding() {
   })
 }
 
-/** 订阅下拉选项（绑定目标）；同时用于列表列的 id → 名称映射 */
+/**
+ * 订阅下拉选项（绑定目标）；同时用于列表列的 id → URL 映射。
+ *
+ * `includeFallenBack`：订阅管理页默认隐藏已回落到邮箱管理的订阅，但这里需要**全量**——
+ * 否则正在编辑的回落记录会在下拉里消失（保存时可能被误置为「未绑定」），
+ * 列表列也取不到它的订阅 URL。仅用于查找，不影响订阅管理页的归属过滤。
+ */
 export function useSubscriptionOptionsQuery() {
   return useQuery<ListResult<Subscription>>({
     queryKey: [...subscriptionKeys.all, 'options'],
     queryFn: () =>
-      api.list<Subscription>('/subscriptions', { page: 1, pageSize: 200 }),
+      api.list<Subscription>('/subscriptions', {
+        page: 1,
+        pageSize: 200,
+        includeFallenBack: true,
+      }),
   })
 }
 

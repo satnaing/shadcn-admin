@@ -70,21 +70,43 @@
 **客户额外支持筛选：** `status`、`poolId`、`planId`
 **订阅额外支持筛选：** `customerId`、`syncStatus`、`enabled`
 **订阅 `q` 的匹配字段（TASK-049）：** 订阅名称、订阅地址、绑定客户的名称
+
+**订阅 `email` 必填（人类裁决 2026-12-17）：** 所有订阅都必须关联邮箱，
+订阅到期回落邮箱管理时才有绑定行可承接，不会出现「订阅管理隐藏、邮箱管理也没行」
+两边都看不到的记录。入参 `subscriptionInputSchema.email` 为 `z.string().email()`：
+
+| 请求 | 结果 |
+|------|------|
+| POST 缺失 / `null` | **400** `邮箱不能为空` |
+| POST / PATCH 空串或非法邮箱 | **400** `邮箱格式不正确` |
+| PATCH **省略** `email`（只改其它字段） | 正常（`.partial()` 部分更新） |
+| PATCH 显式 `email: null` / 空串 | **400**（**禁止清空已有邮箱**） |
+
+历史数据中 `email IS NULL` 的订阅行**保留不回填**（与 `Customer.expireAt` 同口径），
+输出 `Subscription.email` 仍为 `string | null`；编辑这类订阅时前端会引导补填。
+客户表单同日起「填了订阅链接就必须填邮箱」（前端条件必填，仅注册态可无邮箱）。
 （三者 OR 模糊匹配；未绑定客户的订阅只参与前两者）。
 **邮箱绑定额外支持筛选：** `subscriptionId`、`poolId`、`status`
 
-**`GET /api/email-bindings` 的固定归属条件（TASK-053，不可由入参关闭）：** 列表只返回
-「仅注册」与「到期回落」两类记录，其余归订阅管理：
+**`GET /api/email-bindings` 与 `GET /api/subscriptions` 的固定归属条件（不可由入参关闭）：**
+两个列表互斥，同一条订阅只出现在一侧：
 
 | 归属 | 条件 | 页面 |
 |------|------|------|
 | 仅注册（两要素） | `subscription_id IS NULL` | 邮箱管理 |
-| 到期回落 | 订阅 `customer_id IS NULL` 且 `expire_at + 24h <= now` | 邮箱管理（**同时**仍在订阅管理可见） |
-| 待分配 / 在用 | 其余全部 | 订阅管理 |
+| 到期回落（E4） | 订阅 `customer_id IS NULL` 且 `subscriptions.expire_at + 24h <= now` | **仅**邮箱管理 |
+| 待分配 / 在用 | 其余全部 | **仅**订阅管理 |
 
-`expire_at` 为 `NULL`（未取到有效期）按「未到期」处理。该条件是**展示派生**：
-不修改任何数据，`subscription_id` 与三要素绑定关系保持不动。
+`GET /api/subscriptions` 的附加条件即上表「到期回落」的取反。两处判据共用服务端同一函数
+（`fallbackToEmailCondition()`）、每次请求同步求值，因此不会出现「两边都显示」，也不会在
+回落的 24h 宽限期内「两边都看不到」。供内部下拉选项 / 按 URL 匹配订阅使用的全量查找
+可显式传 `?includeFallenBack=true` 关闭该附加条件（订阅管理页不得携带）。
+`subscriptions.expire_at` 为 `NULL`（未取到有效期）按「未到期」处理，留在订阅管理；
+续费把 `expire_at` 更新到未来后，订阅自动回到订阅管理、从邮箱管理消失。
+
+归属是**展示派生**：不修改任何数据，`subscription_id` 与三要素绑定关系保持不动。
 条件仅作用于列表（`GET /` 与 `total`），`GET /:id`、写入、删除不受影响。
+「客户是否到期」不参与此处判定，只由下述归档任务按客户业务周期时钟判定。
 
 ### 新增邮箱（前端面板，TASK-053 面板 / TASK-054 单事务落库）
 
@@ -133,11 +155,22 @@
 返回 `{ archived: true, subscriptionsKept: number }`（保留的订阅条数）；客户不存在返回 404。
 客户列表行操作菜单的「归档」即调用此端点（删除弹窗中亦有指引）。
 
-**到期自动归档（TASK-053）**：调度器每日 04:00（`CUSTOMER_ARCHIVE_CRON` 可调）执行
+**到期自动归档**：调度器每日 04:00（`CUSTOMER_ARCHIVE_CRON` 可调）执行
 `runCustomerArchiveScan()`，对 `customers.expire_at <= now` 的客户执行与上面**完全相同**的
-归档逻辑（订阅置 `customer_id = null`，再删客户行；不软删）。判据只看**客户购买到期**，
-与订阅链接自身的有效期无关。`CUSTOMER_AUTO_ARCHIVE=false` 可停用该定时任务（手动端点不受影响）。
-归档后其订阅在订阅管理显示「未分配」，三要素绑定保持不变。
+归档逻辑（订阅置 `customer_id = null`，再删客户行；不软删）。
+
+**客户到期只按业务周期到期时间（`customers.expire_at`）判断，不按订阅链接到期时间
+（`subscriptions.expire_at`）判断**——这是两套完全独立的时钟。归档动作对到期客户一视同仁，
+归档后按订阅链接时钟分流到互斥的两个列表：
+
+| 客户业务周期 | 订阅链接 | 归档后订阅归属 |
+|---|---|---|
+| 到期 | 未到期（含 `expire_at IS NULL`、到期未满 24h 宽限） | 订阅管理「未分配」，不进邮箱管理 |
+| 到期 | 已到期（超 24h 宽限） | 邮箱管理，订阅管理不再显示 |
+
+`CUSTOMER_AUTO_ARCHIVE=false` 可停用该定时任务（手动端点不受影响）。三要素绑定始终保持不动。
+返回值在原 `{ archived, subscriptionsKept }` 基础上增加 `keptInSubscriptions` /
+`fallbackToEmails` 两个分流计数（仅用于统计与日志）。
 
 ### 供应商自定义排序 `POST /api/subscription-pools/reorder`
 

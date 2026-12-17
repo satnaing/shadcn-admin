@@ -896,6 +896,8 @@ async function main() {
       // 载荷与客户第三部分同步到订阅管理的字段一致（buildSubscriptionInput）
       name: `smoke-sub-${suffix}`,
       url: 'https://example.com/sub',
+      // 2026-12-17 起订阅 email 创建必填（人类裁决：所有订阅都关联邮箱）
+      email: `smoke-sub-${suffix}@example.com`,
       customerId: customer.json?.id,
       poolId: pool.json?.id,
       cronExpr: '0 */6 * * *',
@@ -1097,6 +1099,60 @@ async function main() {
 
   const badPage = await req('/api/customers?pageSize=9999', { token })
   check('越界分页参数返回 400', badPage.status === 400, badPage.status)
+
+  // 8c. 2026-12-17 人类裁决：订阅 `email` 创建必填 —— 端到端契约证据
+  // ① 创建缺 `email` → 400；② 创建 `email: null` → 400；③ PATCH 传 `{ email: null }`
+  // → 400（不允许清空）；④ PATCH **省略** `email` 仍须成功（`.partial()` 未失效）。
+  const missingSubEmail = await req('/api/subscriptions', {
+    method: 'POST',
+    token,
+    body: { name: `smoke-no-email-${suffix}`, url: `https://example.com/no-email-${suffix}` },
+  })
+  check(
+    '创建订阅缺 email 返回 400',
+    missingSubEmail.status === 400 &&
+      missingSubEmail.json?.message === '邮箱不能为空',
+    missingSubEmail.json
+  )
+
+  const nullSubEmailCreate = await req('/api/subscriptions', {
+    method: 'POST',
+    token,
+    body: {
+      name: `smoke-null-email-${suffix}`,
+      url: `https://example.com/null-email-${suffix}`,
+      email: null,
+    },
+  })
+  check(
+    '创建订阅传 email=null 返回 400',
+    nullSubEmailCreate.status === 400 &&
+      nullSubEmailCreate.json?.message === '邮箱不能为空',
+    nullSubEmailCreate.json
+  )
+
+  const nullSubEmail = await req(`/api/subscriptions/${subscription.json?.id}`, {
+    method: 'PATCH',
+    token,
+    body: { email: null },
+  })
+  check(
+    '更新订阅传 email=null 返回 400',
+    nullSubEmail.status === 400,
+    nullSubEmail.json
+  )
+
+  // 用幂等的 `enabled` 而非 `name`，避免覆盖其它段落写入的值
+  const subPartialOk = await req(`/api/subscriptions/${subscription.json?.id}`, {
+    method: 'PATCH',
+    token,
+    body: { enabled: true },
+  })
+  check(
+    '更新订阅省略 email 仍成功（.partial() 未失效）',
+    subPartialOk.status === 200 && subPartialOk.json?.enabled === true,
+    subPartialOk.json
+  )
 
   // 9. 仪表盘
   const stats = await req('/api/dashboard/stats', { token })
@@ -1414,6 +1470,7 @@ async function main() {
       body: {
         name: `smoke-writeback-sub-${suffix}`,
         url: `${upstreamBase}/ok`,
+        email: `smoke-wb-${suffix}@example.com`,
         customerId: wbCustomer.json?.id,
         enabled: true,
       },
@@ -1468,6 +1525,7 @@ async function main() {
       body: {
         name: `smoke-writeback-sub2-${suffix}`,
         url: `${upstreamBase}/ok`,
+        email: `smoke-wb2-${suffix}@example.com`,
         customerId: wbCustomer2.json?.id,
         enabled: true,
       },
@@ -1516,6 +1574,7 @@ async function main() {
       body: {
         name: `smoke-writeback-fail-sub-${suffix}`,
         url: `${upstreamBase}/fail`,
+        email: `smoke-wb-fail-${suffix}@example.com`,
         customerId: wbFailCustomer.json?.id,
         enabled: false,
       },
@@ -1558,6 +1617,7 @@ async function main() {
       body: {
         name: `smoke-writeback-nouserinfo-sub-${suffix}`,
         url: `${upstreamBase}/nouserinfo`,
+        email: `smoke-wb-noinfo-${suffix}@example.com`,
         customerId: wbNoInfoCustomer.json?.id,
         enabled: false,
       },
@@ -1597,6 +1657,7 @@ async function main() {
       body: {
         name: `smoke-writeback-403-sub-${suffix}`,
         url: `${upstreamBase}/403`,
+        email: `smoke-wb-403-${suffix}@example.com`,
         customerId: wb403Customer.json?.id,
         enabled: false,
       },
@@ -1635,6 +1696,7 @@ async function main() {
     body: {
       name: `smoke-archive-sub-${suffix}`,
       url: `https://example.com/archive-${suffix}`,
+      email: `smoke-archive-sub-${suffix}@example.com`,
       customerId: archiveCustomer.json?.id,
     },
   })
@@ -1858,6 +1920,9 @@ async function main() {
     body: {
       name: `smoke-sync-sub1-${suffix}`,
       url: `https://example.com/sync-sub1-${suffix}`,
+      // email 创建必填（2026-12-17）；本段语义仍是「未绑邮箱」——
+      // 订阅带邮箱标识 ≠ 已有 email_bindings 行，绑定由下方 sync 建立
+      email: `smoke-sync1-${suffix}@example.com`,
       poolId: pool.json?.id,
       cronExpr: '0 */6 * * *',
       enabled: true,
@@ -1900,6 +1965,7 @@ async function main() {
     body: {
       name: `smoke-sync-sub2-${suffix}`,
       url: `https://example.com/sync-sub2-${suffix}`,
+      email: `smoke-sync2-${suffix}@example.com`,
       poolId: pool.json?.id,
       cronExpr: '0 */6 * * *',
       enabled: true,
@@ -2087,6 +2153,7 @@ async function main() {
     body: {
       name: `smoke-autoreload-${suffix}`,
       url: `https://example.com/autoreload-${suffix}`,
+      email: `smoke-autoreload-${suffix}@example.com`,
       cronExpr: '37 4 * * *',
       enabled: true,
     },
@@ -2890,6 +2957,7 @@ async function main() {
         body: {
           name: `smoke-notify-${suffix}`,
           url: `http://127.0.0.1:${upstream2.port}/ok`,
+          email: `smoke-notify-${suffix}@example.com`,
           enabled: true,
         },
       })
@@ -2935,9 +3003,14 @@ async function main() {
           parseMode: richTgMsg.parseMode,
         }
       )
+      // 2026-12-17 起订阅 email 创建必填 ⇒ 不再存在「既无客户也无邮箱」的新订阅，
+      // 归属行按 TASK-028 优先级落到「邮箱: xxx」；「该订阅暂未使用」分支仅剩
+      // 历史 null 邮箱数据可达（由 notification-format.test.ts 单测覆盖）。
       check(
-        '未绑定客户的订阅同步成功通知提示暂未使用（TASK-028）',
-        richTgMsg?.text.includes('该订阅暂未使用'),
+        '未绑定客户但有邮箱的订阅同步成功通知显示邮箱（TASK-028）',
+        richTgMsg?.text.includes(
+          `邮箱: smoke-notify-${suffix}@example.com`
+        ),
         richTgMsg && { text: richTgMsg.text }
       )
 
@@ -3041,6 +3114,7 @@ async function main() {
         body: {
           name: `smoke-notify2-${suffix}`,
           url: `http://127.0.0.1:${upstream2.port}/ok`,
+          email: `smoke-notify2-${suffix}@example.com`,
           customerId: richCustomer.json?.id,
           poolId: richPool.json?.id,
           cronExpr: '0 */6 * * *',

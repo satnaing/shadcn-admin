@@ -3,7 +3,12 @@ import { format } from 'date-fns'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { type Customer, type Subscription, planTiers } from '@shared/index'
+import {
+  type Customer,
+  type Subscription,
+  type SubscriptionInput,
+  planTiers,
+} from '@shared/index'
 import { CalendarIcon, Loader2, Shuffle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -413,10 +418,25 @@ export function CustomersActionDialog({
       )
       let action: 'created' | 'updated'
       if (target) {
-        await updateSubscription.mutateAsync({ id: target.id, input: payload })
+        // PATCH 走 `.partial()`：已有订阅可能 email 为 null（历史数据），
+        // 显式补上本次邮箱，避免留下「订阅无邮箱 ⇒ 回落邮箱管理也没行」的孤儿。
+        // 客户未填邮箱时回落匹配订阅的原邮箱；两者都无则**省略键**（PATCH 允许
+        // 省略、拒绝 null），不能把 undefined/null 硬塞进载荷。
+        const patchedEmail = customer.email ?? target.email
+        await updateSubscription.mutateAsync({
+          id: target.id,
+          input: {
+            ...payload,
+            ...(patchedEmail ? { email: patchedEmail } : {}),
+          },
+        })
         action = 'updated'
       } else {
-        const created = await createSubscription.mutateAsync(payload)
+        // 创建路径：表单条件必填（填了链接就必须填邮箱）保证 email 在场，
+        // 映射函数的「可省略 email」在此收窄回创建入参的必填 string
+        const created = await createSubscription.mutateAsync(
+          payload as SubscriptionInput
+        )
         target = created
         action = 'created'
       }

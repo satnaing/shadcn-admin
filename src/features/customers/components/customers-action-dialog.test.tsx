@@ -146,7 +146,10 @@ function makeCustomer(id: number, overrides?: Partial<Customer>): Customer {
   return {
     id,
     name: `customer-${id}`,
-    email: null,
+    // 2026-12-17 起「填了订阅链接就必须填邮箱」（表单条件必填）。夹具默认带
+    // URL，故默认也给邮箱，否则所有「保存类」用例被校验拦死产生假失败；
+    // 需要「无邮箱客户」的用例通过 overrides 显式传 `email: null`。
+    email: 'customer@example.com',
     poolId: null,
     planId: null,
     planTier: null,
@@ -223,6 +226,11 @@ describe('CustomersActionDialog 保存后触发订阅同步', () => {
 
     await userEvent.type(getByLabelText('名称', { exact: true }), '新客户')
     await userEvent.type(getByLabelText('订阅链接', { exact: true }), URL)
+    // 2026-12-17 起填了链接必须填邮箱，否则被表单校验拦住，掩盖被测链路
+    await userEvent.type(
+      getByLabelText('邮箱', { exact: true }),
+      'new@example.com'
+    )
     // TASK-041：到期时间已必填 ⇒ 新建保存前须先选一个日期，否则被校验拦住
     // （那会掩盖本用例真正要测的「建订阅 + 触发同步」链路）
     await userEvent.click(getByLabelText('到期时间', { exact: true }))
@@ -281,6 +289,11 @@ describe('CustomersActionDialog 保存后触发订阅同步', () => {
 
     await userEvent.type(getByLabelText('名称', { exact: true }), '新客户')
     await userEvent.type(getByLabelText('订阅链接', { exact: true }), URL)
+    // 2026-12-17 起填了链接必须填邮箱，否则被表单校验拦住，掩盖被测链路
+    await userEvent.type(
+      getByLabelText('邮箱', { exact: true }),
+      'new@example.com'
+    )
     // TASK-041：到期时间已必填 ⇒ 新建保存前须先选一个日期
     await userEvent.click(getByLabelText('到期时间', { exact: true }))
     pickFirstAvailableDay()
@@ -340,6 +353,11 @@ describe('CustomersActionDialog 保存后触发订阅同步', () => {
 
     await userEvent.type(getByLabelText('名称', { exact: true }), '新客户')
     await userEvent.type(getByLabelText('订阅链接', { exact: true }), URL)
+    // 2026-12-17 起填了链接必须填邮箱，否则被表单校验拦住，掩盖被测链路
+    await userEvent.type(
+      getByLabelText('邮箱', { exact: true }),
+      'new@example.com'
+    )
     // TASK-041：到期时间必填 ⇒ 新建保存前须先选一个日期
     await userEvent.click(getByLabelText('到期时间', { exact: true }))
     pickFirstAvailableDay()
@@ -841,7 +859,9 @@ describe('CustomersActionDialog 月流量始终跟随套餐（TASK-023）', () =
 
   it('编辑：存量月流量与套餐不一致 → 打开即显示套餐值（覆盖旧值）', async () => {
     planOptions.data = { items: [makePlan(1, 100 * GB)] }
-    const currentRow = makeCustomer(9)
+    // 2026-12-17 起夹具默认带邮箱（默认 URL 触发条件必填）；本用例显式回到
+    // 「无邮箱」以维持原语义（仅断言预填，不保存）
+    const currentRow = makeCustomer(9, { email: null })
     currentRow.planId = 1
     currentRow.planTier = 'monthly'
     currentRow.trafficTotal = 50 * GB
@@ -856,7 +876,8 @@ describe('CustomersActionDialog 月流量始终跟随套餐（TASK-023）', () =
 
   it('未选套餐：保留存量月流量，且可手动填写', async () => {
     planOptions.data = { items: [makePlan(1, 100 * GB)] }
-    const currentRow = makeCustomer(9)
+    // 同上：显式无邮箱，维持「未选套餐」用例原语义
+    const currentRow = makeCustomer(9, { email: null })
     currentRow.trafficTotal = 50 * GB
 
     const { getByLabelText } = await renderDialog(currentRow)
@@ -917,7 +938,11 @@ describe('CustomersActionDialog 到期时间必填（TASK-041，AC-4/AC-5/AC-6�
   })
 
   it('历史 null 客户（遗留数据）：打开编辑直接保存被拦 —— 必须补填（刻意代价 L1）', async () => {
-    const legacy = makeCustomer(9, { expireAt: null })
+    // 显式给邮箱：本用例聚焦到期时间拦截，不被邮箱条件必填干扰
+    const legacy = makeCustomer(9, {
+      expireAt: null,
+      email: 'legacy@example.com',
+    })
     const { getByRole } = await renderDialog(legacy)
 
     await userEvent.click(getByRole('button', { name: '保存' }))
@@ -929,7 +954,11 @@ describe('CustomersActionDialog 到期时间必填（TASK-041，AC-4/AC-5/AC-6�
   })
 
   it('历史 null 客户（遗留数据）：补填到期时间后可保存，且载荷含新的 expireAt', async () => {
-    const legacy = makeCustomer(9, { expireAt: null })
+    // 本用例聚焦到期时间：显式给邮箱（夹具默认带 URL，无邮箱会被条件必填拦住）
+    const legacy = makeCustomer(9, {
+      expireAt: null,
+      email: 'legacy@example.com',
+    })
     const { getByLabelText, getByRole } = await renderDialog(legacy)
 
     await userEvent.click(getByLabelText('到期时间', { exact: true }))
@@ -953,6 +982,40 @@ describe('CustomersActionDialog 到期时间必填（TASK-041，AC-4/AC-5/AC-6�
     expect(
       Math.abs(new Date(isoDay).getTime() - new Date(pickedDay).getTime())
     ).toBeLessThanOrEqual(24 * 3600 * 1000)
+  })
+
+  // 2026-12-17 人类裁决：所有订阅都关联邮箱 ⇒ 客户表单「填了订阅链接就必须填邮箱」。
+  // 仅注册态（无链接）仍可无邮箱；提示按 FormMessage 定位（防占位文案假阳性）。
+  it('新建：填了订阅链接但未填邮箱 → 保存被拦，提示挂在邮箱字段', async () => {
+    const { getByLabelText, getByRole } = await renderDialog()
+
+    await userEvent.type(getByLabelText('名称', { exact: true }), '新客户')
+    await userEvent.type(getByLabelText('订阅链接', { exact: true }), URL)
+    await userEvent.click(getByLabelText('到期时间', { exact: true }))
+    pickFirstAvailableDay()
+    await userEvent.click(getByRole('button', { name: '保存' }))
+
+    await vi.waitFor(() => {
+      expect(formMessages()).toContain('填写订阅链接时必须同时填写邮箱')
+    })
+    // 行为证据：客户创建与订阅创建都未发起
+    expect(createCustomer.mutateAsync).not.toHaveBeenCalled()
+    expect(createSubscription.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('新建：无订阅链接时邮箱可留空（仅注册态不受条件必填约束）', async () => {
+    const { getByLabelText, getByRole } = await renderDialog()
+
+    await userEvent.type(getByLabelText('名称', { exact: true }), '仅注册客户')
+    await userEvent.click(getByLabelText('到期时间', { exact: true }))
+    pickFirstAvailableDay()
+    await userEvent.click(getByRole('button', { name: '保存' }))
+
+    await vi.waitFor(() => {
+      expect(createCustomer.mutateAsync).toHaveBeenCalledOnce()
+    })
+    expect(formMessages()).not.toContain('填写订阅链接时必须同时填写邮箱')
+    expect(createSubscription.mutateAsync).not.toHaveBeenCalled()
   })
 
   it('「清除到期时间」按钮已移除 —— 不再存在把字段置回 null 的入口', async () => {

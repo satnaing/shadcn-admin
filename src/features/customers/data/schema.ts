@@ -74,6 +74,20 @@ export const customerFormSchema = customerInputSchema
   })
   .extend({
     status: customerStatusSchema,
+    /**
+     * 邮箱地址（表单形态：字符串，空串表示未填）。
+     *
+     * 条件必填：**填了订阅链接就必须填邮箱**（人类裁决 2026-12-17，所有订阅都关联邮箱）。
+     * 仅注册态（不填订阅链接）可以没有邮箱，因此不能无条件必填。
+     * 服务端 `subscriptionInputSchema` 对 `email` 强制必填，这里前置拦下，
+     * 用户看到的是「请先填邮箱」而不是订阅创建接口返回的 400。
+     *
+     * 跨字段规则只能放**对象级** superRefine：zod 4 字段级 refine 的 ctx 只有
+     * `{ value, issues, addIssue }`，**没有** `parent`，读不到兄弟字段 subscriptionUrl。
+     * 本 schema 仅供表单 zodResolver 使用、不会被 `.partial()`（那是服务端
+     * `customerInputSchema` 的事），对象级 refinement 在此安全；issue 挂到
+     * `path: ['email']`，错误仍显示在邮箱字段下方。
+     */
     email: emptyOrEmail,
     /** 供应商下拉值，'0'（不设置）或空字符串表示未选择 */
     poolId: z.string(),
@@ -125,6 +139,17 @@ export const customerFormSchema = customerInputSchema
     subscriptionEnabled: z.boolean(),
     /** 订阅流量上限，单位 GB，留空表示不限（同步到订阅管理） */
     subscriptionTrafficTotalGb: trafficGb,
+  })
+  .superRefine((v, ctx) => {
+    // 条件必填：填了订阅链接就必须填邮箱（人类裁决 2026-12-17，见上方 email 字段注释）。
+    // 空串/纯空白都算未填；邮箱格式本身由 emptyOrEmail 把关，这里只管「填没填」。
+    if (v.subscriptionUrl.trim() !== '' && v.email.trim() === '') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['email'],
+        message: '填写订阅链接时必须同时填写邮箱',
+      })
+    }
   })
 
 export type CustomerForm = z.infer<typeof customerFormSchema>
@@ -372,7 +397,12 @@ export function resolveProviderName(
  * - 所属供应商跟随客户供应商（基本信息），不再单独设置；客户未设供应商时
  *   保留匹配订阅的原有供应商，避免误清
  * - 邮箱标识取客户邮箱（客户语境下客户即邮箱归属）；客户未填邮箱时
- *   保留匹配订阅的原有邮箱，同样避免误清
+ *   保留匹配订阅的原有邮箱，同样避免误清。
+ *
+ * 返回类型放宽为「email 可省略」：两者都无邮箱时**省略键**（POST 缺键由服务端
+ * 400 拦下——表单的条件必填「有链接必有邮箱」保证此路径不再由表单触达；
+ * PATCH 允许省略）。创建路径由表单校验保证 email 在场，`createSubscription`
+ * 的 `SubscriptionInput` 入参在调用点收窄。
  * - 名称留空时默认拉取供应商名：订阅名称 → 供应商名 → 客户名称
  */
 export function buildSubscriptionInput(
@@ -385,14 +415,16 @@ export function buildSubscriptionInput(
   },
   current?: Subscription | null,
   providerName?: string | null
-): SubscriptionInput {
+): Omit<SubscriptionInput, 'email'> & { email?: string } {
+  const email = customer.email ?? current?.email ?? null
   return {
     name:
       values.subscriptionName.trim() || providerName?.trim() || customer.name,
     url: values.subscriptionUrl.trim(),
     customerId: customer.id,
     poolId: customer.poolId ?? current?.poolId ?? null,
-    email: customer.email ?? current?.email ?? null,
+    // 两者都无邮箱 ⇒ 省略键（见函数注释）：不产出必被 400 拒绝的 null
+    ...(email ? { email } : {}),
     cronExpr: values.subscriptionCronExpr.trim() || DEFAULT_CRON,
     userAgent: values.subscriptionUserAgent.trim() || null,
     headers: values.subscriptionHeaders.trim() || null,

@@ -85,12 +85,19 @@ export function useCustomerOptions() {
  * 用途：① 按 URL 匹配订阅管理中是否已有该链接（决定保存时创建还是更新）；
  *      ② 编辑模式下列出该客户名下的订阅供「使用」。
  * queryKey 挂在 ['subscriptions', ...] 前缀下，订阅模块的任何写操作都会连带刷新。
+ *
+ * `includeFallenBack`：订阅管理页默认隐藏已回落到邮箱管理的订阅，但按 URL 匹配必须
+ * 覆盖全量——否则同一链接会被当成新订阅重复创建。仅用于查找，不改变管理页归属过滤。
  */
 export function useSubscriptionOptions() {
   return useQuery({
     queryKey: ['subscriptions', 'options'],
     queryFn: () =>
-      api.list<Subscription>('/subscriptions', { page: 1, pageSize: 200 }),
+      api.list<Subscription>('/subscriptions', {
+        page: 1,
+        pageSize: 200,
+        includeFallenBack: true,
+      }),
     staleTime: 5 * 60 * 1000,
   })
 }

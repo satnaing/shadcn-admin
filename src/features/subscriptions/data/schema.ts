@@ -51,11 +51,19 @@ const trafficGb = z
     error: '请输入非负数字',
   })
 
-/** 留空或合法邮箱 */
-const emptyOrEmail = z.union([
-  z.literal(''),
-  z.string().email('邮箱格式不正确'),
-])
+/**
+ * 该订阅的邮箱标识（表单形态：字符串，空串表示未填）。
+ *
+ * **必填**：所有订阅都必须关联邮箱（人类裁决 2026-12-17）——订阅到期回落到
+ * 邮箱管理时，只有存在邮箱身份才有对应的绑定行，否则会出现「订阅管理隐藏、
+ * 邮箱管理也查不到」两边都看不到的记录。
+ */
+const requiredEmail = z
+  .string({
+    // zod 4 已移除 required_error 参数（会被静默忽略），用 error 函数给出缺失文案
+    error: (iss) => (iss.input === undefined ? '邮箱不能为空' : undefined),
+  })
+  .email('邮箱格式不正确')
 
 /**
  * 订阅表单 schema：以共享的 `subscriptionInputSchema` 为基础，
@@ -85,8 +93,8 @@ export const subscriptionFormSchema = subscriptionInputSchema
     /** 下拉值，空字符串表示不绑定 */
     customerId: z.string(),
     poolId: z.string(),
-    /** 该订阅的邮箱标识，留空表示不同步；保存时按「邮箱 + 供应商」同步到邮箱管理 */
-    email: emptyOrEmail,
+    /** 该订阅的邮箱标识（必填）；保存时按「邮箱 + 供应商」同步到邮箱管理 */
+    email: requiredEmail,
     cronExpr: z.string().min(1, '请输入 cron 表达式'),
     userAgent: z.string(),
     /** 自定义请求头，JSON 字符串，留空表示无 */
@@ -153,7 +161,9 @@ export function toSubscriptionInput(
     url: values.url.trim(),
     customerId: values.customerId ? Number(values.customerId) : null,
     poolId: values.poolId ? Number(values.poolId) : null,
-    email: values.email.trim() === '' ? null : values.email.trim(),
+    // 表单必填校验已拦下空串，这里**不再归一为 null**：null 会被服务端 400 拒绝。
+    // 纯空白同样透传（由 .email() 判非法），与 name/url 的映射口径一致。
+    email: values.email.trim(),
     cronExpr: values.cronExpr.trim(),
     userAgent: values.userAgent.trim() ? values.userAgent.trim() : null,
     headers: values.headers.trim() ? values.headers.trim() : null,

@@ -267,7 +267,7 @@ export function SubscriptionsActionDialog({
                     <FormLabel className='col-span-2 text-end'>邮箱</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder='可留空；选择客户后自动带出'
+                        placeholder='选择客户后自动带出；必填'
                         className='col-span-4'
                         autoComplete='off'
                         {...field}
