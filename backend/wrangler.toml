@@ -1,0 +1,38 @@
+name = "edgevault"
+main = "src/index.ts"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[[d1_databases]]
+binding = "EDGEVAULT_DB"
+database_name = "edgevault-main-db"
+database_id = "f5da0308-5a11-49ac-ae78-4dc6785abb9c"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "EDGEVAULT_KV"
+id = "0496208baf1643709e2bf3323ef5b0fa"
+
+[vars]
+SESSION_TTL_SECONDS = "604800"
+B2_REGION = "us-east-005"
+B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"
+B2_BUCKET = "edgevault-storage"
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/v1/*", "/s/*", "/health"]
+
+[observability]
+enabled = true
+head_sampling_rate = 1.0
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1.0
