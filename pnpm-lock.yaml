@@ -244,7 +244,7 @@ importers:
         version: 1.2.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@tailwindcss/vite':
         specifier: ^4.2.2
-        version: 4.2.2(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+        version: 4.2.2(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       '@tanstack/react-query':
         specifier: ^5.99.0
         version: 5.99.0(react@19.2.5)
@@ -329,13 +329,13 @@ importers:
         version: 1.166.13(@tanstack/react-router@1.168.22(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(@tanstack/router-core@1.168.15)(csstype@3.2.3)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@tanstack/router-plugin':
         specifier: ^1.167.22
-        version: 1.167.22(@tanstack/react-router@1.168.22(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(supports-color@7.2.0)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+        version: 1.167.22(@tanstack/react-router@1.168.22(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(supports-color@7.2.0)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       '@trivago/prettier-plugin-sort-imports':
         specifier: ^7.0.0
         version: 7.0.0(prettier@3.8.3)
       '@types/node':
-        specifier: ^25.6.0
-        version: 25.6.0
+        specifier: ^24.19.5
+        version: 24.19.5
       '@types/react':
         specifier: ^19.2.14
         version: 19.2.14
@@ -344,10 +344,10 @@ importers:
         version: 19.2.3(@types/react@19.2.14)
       '@vitejs/plugin-react':
         specifier: ^6.0.1
-        version: 6.0.1(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+        version: 6.0.1(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       '@vitest/browser-playwright':
         specifier: ^4.1.12
-        version: 4.1.12(playwright@1.65.1)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
+        version: 4.1.12(playwright@1.65.1)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(@vitest/browser@4.1.12)(vitest@4.1.12)
@@ -376,8 +376,8 @@ importers:
         specifier: ^3.8.3
         version: 3.8.3
       prettier-plugin-tailwindcss:
-        specifier: ^0.7.2
-        version: 0.7.2(@trivago/prettier-plugin-sort-imports@7.0.0(prettier@3.8.3))(prettier@3.8.3)
+        specifier: ^0.8.1
+        version: 0.8.1(@trivago/prettier-plugin-sort-imports@7.0.0(prettier@3.8.3))(prettier@3.8.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -386,10 +386,10 @@ importers:
         version: 8.77.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       vite:
         specifier: ^8.1.7
-        version: 8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
+        version: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+        version: 4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       vitest-browser-react:
         specifier: ^2.2.0
         version: 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.12)
@@ -2072,8 +2072,8 @@ packages:
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
 
-  '@types/node@25.6.0':
-    resolution: {integrity: sha512-+qIYRKdNYJwY3vRCZMdJbPLJAtGjQBudzZzdzwQYkEPQd+PJGixUL5QfvCLDaULoLv+RhT3LDkwEfKaAkgSmNQ==}
+  '@types/node@24.19.5':
+    resolution: {integrity: sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==}
 
   '@types/react-dom@19.2.3':
     resolution: {integrity: sha512-jp2L/eY6fn+KgVVQAOqYItbF0VY/YApe5Mz2F0aykSO8gx31bYCZyvSeYxCHKvzHG5eZjc+zyaS5BrBWya2+kQ==}
@@ -3006,8 +3006,8 @@ packages:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
 
-  prettier-plugin-tailwindcss@0.7.2:
-    resolution: {integrity: sha512-LkphyK3Fw+q2HdMOoiEHWf93fNtYJwfamoKPl7UwtjFQdei/iIBoX11G6j706FzN3ymX9mPVi97qIY8328vdnA==}
+  prettier-plugin-tailwindcss@0.8.1:
+    resolution: {integrity: sha512-iaFMYqDsE4ffdDkn5qup0j5f2aCEBFZrdrZnvu9QKTlWx/iGPeQ4HHu7b7fCPMxeo9nwQBiOAh2nSypdFYWJkw==}
     engines: {node: '>=20.19'}
     peerDependencies:
       '@ianvs/prettier-plugin-sort-imports': '*'
@@ -3329,8 +3329,8 @@ packages:
     resolution: {integrity: sha512-X2wH19RAPZE3+ldGicOkoj/SIA83OIxcJ6Cuaw23hf8Xc6fQpvZXY0SftE2JgS0QhYLUG4uwodSI3R53keyh7w==}
     engines: {node: '>=14'}
 
-  undici-types@7.19.2:
-    resolution: {integrity: sha512-qYVnV5OEm2AW8cJMCpdV20CDyaN3g0AjDlOGf1OW4iaDEx8MwdtChUp4zu4H0VP3nDRF/8RKWH+IPp9uW0YGZg==}
+  undici-types@7.24.6:
+    resolution: {integrity: sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==}
 
   unplugin@2.3.5:
     resolution: {integrity: sha512-RyWSb5AHmGtjjNQ6gIlA67sHOsWpsbWpwDokLwTcejVdOjEkJZh7QKu14J00gDDVSh8kGH4KYC/TNBceXFZhtw==}
@@ -4763,12 +4763,12 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.2.2
       '@tailwindcss/oxide-win32-x64-msvc': 4.2.2
 
-  '@tailwindcss/vite@4.2.2(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
+  '@tailwindcss/vite@4.2.2(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
     dependencies:
       '@tailwindcss/node': 4.2.2
       '@tailwindcss/oxide': 4.2.2
       tailwindcss: 4.2.2
-      vite: 8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
+      vite: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
 
   '@tanstack/eslint-plugin-query@5.99.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)':
     dependencies:
@@ -4859,7 +4859,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tanstack/router-plugin@1.167.22(@tanstack/react-router@1.168.22(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(supports-color@7.2.0)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
+  '@tanstack/router-plugin@1.167.22(@tanstack/react-router@1.168.22(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(supports-color@7.2.0)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
     dependencies:
       '@babel/core': 7.29.17(supports-color@7.2.0)
       '@babel/plugin-syntax-jsx': 7.27.1(@babel/core@7.29.17(supports-color@7.2.0))
@@ -4876,7 +4876,7 @@ snapshots:
       zod: 3.25.76
     optionalDependencies:
       '@tanstack/react-router': 1.168.22(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
-      vite: 8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
+      vite: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
     transitivePeerDependencies:
       - supports-color
 
@@ -4955,9 +4955,9 @@ snapshots:
 
   '@types/json-schema@7.0.15': {}
 
-  '@types/node@25.6.0':
+  '@types/node@24.19.5':
     dependencies:
-      undici-types: 7.19.2
+      undici-types: 7.24.6
 
   '@types/react-dom@19.2.3(@types/react@19.2.14)':
     dependencies:
@@ -5068,34 +5068,34 @@ snapshots:
       '@typescript-eslint/types': 8.77.0
       eslint-visitor-keys: 5.0.1
 
-  '@vitejs/plugin-react@6.0.1(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
+  '@vitejs/plugin-react@6.0.1(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-rc.7
-      vite: 8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
+      vite: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
 
-  '@vitest/browser-playwright@4.1.12(playwright@1.65.1)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)':
+  '@vitest/browser-playwright@4.1.12(playwright@1.65.1)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)':
     dependencies:
-      '@vitest/browser': 4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
-      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      '@vitest/browser': 4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
+      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       playwright: 1.65.1
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      vitest: 4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
 
-  '@vitest/browser@4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)':
+  '@vitest/browser@4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)':
     dependencies:
       '@blazediff/core': 1.9.1
-      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       '@vitest/utils': 4.1.12
       magic-string: 0.30.21
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      vitest: 4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
@@ -5115,9 +5115,9 @@ snapshots:
       obug: 2.1.1
       std-env: 4.0.0
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      vitest: 4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
     optionalDependencies:
-      '@vitest/browser': 4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
+      '@vitest/browser': 4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -5128,13 +5128,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
+  '@vitest/mocker@4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
+      vite: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -5163,7 +5163,7 @@ snapshots:
       sirv: 3.0.2
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      vitest: 4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
 
   '@vitest/utils@4.1.12':
     dependencies:
@@ -5974,7 +5974,7 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier-plugin-tailwindcss@0.7.2(@trivago/prettier-plugin-sort-imports@7.0.0(prettier@3.8.3))(prettier@3.8.3):
+  prettier-plugin-tailwindcss@0.8.1(@trivago/prettier-plugin-sort-imports@7.0.0(prettier@3.8.3))(prettier@3.8.3):
     dependencies:
       prettier: 3.8.3
     optionalDependencies:
@@ -6223,7 +6223,7 @@ snapshots:
 
   unbash@2.2.0: {}
 
-  undici-types@7.19.2: {}
+  undici-types@7.24.6: {}
 
   unplugin@2.3.5:
     dependencies:
@@ -6281,7 +6281,7 @@ snapshots:
       d3-time: 3.1.0
       d3-timer: 3.0.1
 
-  vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3):
+  vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3):
     dependencies:
       lightningcss: 1.32.0
       picomatch: 4.0.7
@@ -6289,7 +6289,7 @@ snapshots:
       rolldown: 1.1.8
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 25.6.0
+      '@types/node': 24.19.5
       fsevents: 2.3.3
       jiti: 2.6.1
       tsx: 4.20.3
@@ -6299,15 +6299,15 @@ snapshots:
     dependencies:
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
-      vitest: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      vitest: 4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
     optionalDependencies:
       '@types/react': 19.2.14
       '@types/react-dom': 19.2.3(@types/react@19.2.14)
 
-  vitest@4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)):
+  vitest@4.1.12(@types/node@24.19.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
+      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -6324,11 +6324,11 @@ snapshots:
       tinyexec: 1.1.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.0
-      vite: 8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
+      vite: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@types/node': 25.6.0
-      '@vitest/browser-playwright': 4.1.12(playwright@1.65.1)(vite@8.1.7(@types/node@25.6.0)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
+      '@types/node': 24.19.5
+      '@vitest/browser-playwright': 4.1.12(playwright@1.65.1)(vite@8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3))(vitest@4.1.12)
       '@vitest/coverage-v8': 4.1.12(@vitest/browser@4.1.12)(vitest@4.1.12)
       '@vitest/ui': 4.1.12(vitest@4.1.12)
     transitivePeerDependencies:
