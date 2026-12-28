@@ -71,7 +71,10 @@ export function ThemeProvider({
 
     document
       .querySelector("meta[name='theme-color']")
-      ?.setAttribute('content', THEME_COLORS[resolvedTheme])
+      ?.setAttribute(
+        'content',
+        THEME_COLORS[resolvedTheme] ?? THEME_COLORS.light
+      )
   }, [resolvedTheme])
 
   const setTheme = (theme: Theme) => {

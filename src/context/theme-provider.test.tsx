@@ -1,6 +1,8 @@
 import { clearCookies } from '@/test-utils/cookies'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+import { setCookie } from '@/lib/cookies'
 import { ThemeProvider, useTheme } from './theme-provider'
 
 const THEME_STORAGE_KEY = 'theme-provider-test-theme'
@@ -36,8 +38,15 @@ function mockSystemTheme(initial: 'light' | 'dark') {
 }
 
 function ResolvedThemeProbe() {
-  const { resolvedTheme } = useTheme()
-  return <span data-testid='resolved-theme'>{resolvedTheme}</span>
+  const { resolvedTheme, setTheme } = useTheme()
+  return (
+    <>
+      <span data-testid='resolved-theme'>{resolvedTheme}</span>
+      <button type='button' onClick={() => setTheme('system')}>
+        Use system
+      </button>
+    </>
+  )
 }
 
 async function renderProvider(defaultTheme: 'light' | 'dark' | 'system') {
@@ -118,6 +127,8 @@ describe('ThemeProvider', () => {
     await vi.waitFor(() => expect(themeColor()).toBe('#fff'))
 
     setSystemTheme('dark')
+    // Let React process the change before asserting nothing moved.
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
     await expect
       .element(screen.getByTestId('resolved-theme'))
@@ -125,5 +136,21 @@ describe('ThemeProvider', () => {
     expect(themeColor()).toBe('#fff')
     expect(document.documentElement.classList.contains('light')).toBe(true)
     expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Use system' }))
+
+    await expect
+      .element(screen.getByTestId('resolved-theme'))
+      .toHaveTextContent('dark')
+    await vi.waitFor(() => expect(themeColor()).toBe('#020817'))
+  })
+
+  it('falls back to the light theme-color for an unknown cookie value', async () => {
+    mockSystemTheme('dark')
+    setCookie(THEME_STORAGE_KEY, 'unknown')
+
+    await renderProvider('system')
+
+    await vi.waitFor(() => expect(themeColor()).toBe('#fff'))
   })
 })
