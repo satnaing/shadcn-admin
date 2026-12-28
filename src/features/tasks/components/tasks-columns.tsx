@@ -2,11 +2,12 @@ import { type ColumnDef } from '@tanstack/react-table'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
+import { type DataTableFeatures } from '@/components/data-table/features'
 import { labels, priorities, statuses } from '../data/data'
 import { type Task } from '../data/schema'
 import { DataTableRowActions } from './data-table-row-actions'
 
-export const tasksColumns: ColumnDef<Task>[] = [
+export const tasksColumns: ColumnDef<DataTableFeatures, Task>[] = [
   {
     id: 'select',
     header: ({ table }) => (
@@ -84,9 +85,7 @@ export const tasksColumns: ColumnDef<Task>[] = [
         </div>
       )
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
-    },
+    filterFn: 'arrHas',
   },
   {
     accessorKey: 'priority',
@@ -112,9 +111,7 @@ export const tasksColumns: ColumnDef<Task>[] = [
         </div>
       )
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
-    },
+    filterFn: 'arrHas',
   },
   {
     id: 'actions',

@@ -3,12 +3,13 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
+import { type DataTableFeatures } from '@/components/data-table/features'
 import { LongText } from '@/components/long-text'
 import { callTypes, roles } from '../data/data'
 import { type User } from '../data/schema'
 import { DataTableRowActions } from './data-table-row-actions'
 
-export const usersColumns: ColumnDef<User>[] = [
+export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
   {
     id: 'select',
     header: ({ table }) => (
@@ -38,6 +39,7 @@ export const usersColumns: ColumnDef<User>[] = [
   },
   {
     accessorKey: 'username',
+    filterFn: 'includesString',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title='Username' />
     ),
@@ -97,9 +99,7 @@ export const usersColumns: ColumnDef<User>[] = [
         </div>
       )
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
-    },
+    filterFn: 'arrHas',
     enableHiding: false,
     enableSorting: false,
   },
@@ -125,9 +125,7 @@ export const usersColumns: ColumnDef<User>[] = [
         </div>
       )
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
-    },
+    filterFn: 'arrHas',
     enableSorting: false,
     enableHiding: false,
   },
