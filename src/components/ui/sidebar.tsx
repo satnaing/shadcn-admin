@@ -161,6 +161,7 @@ function Sidebar({
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const mobileOpenerRef = React.useRef<HTMLElement | null>(null)
 
   if (collapsible === 'none') {
     return (
@@ -181,6 +182,20 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
+          onOpenAutoFocus={() => {
+            mobileOpenerRef.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null
+          }}
+          onCloseAutoFocus={(event) => {
+            // SidebarTrigger controls this Sheet without a Radix SheetTrigger,
+            // so restore the real keyboard opener explicitly when it closes.
+            if (mobileOpenerRef.current?.isConnected) {
+              event.preventDefault()
+              mobileOpenerRef.current.focus()
+            }
+          }}
           data-sidebar='sidebar'
           data-slot='sidebar'
           data-mobile='true'
@@ -255,12 +270,13 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+  const { isMobile, open, openMobile, toggleSidebar } = useSidebar()
 
   return (
     <Button
       data-sidebar='trigger'
       data-slot='sidebar-trigger'
+      aria-expanded={isMobile ? openMobile : open}
       variant='ghost'
       size='icon'
       className={cn('size-7', className)}
