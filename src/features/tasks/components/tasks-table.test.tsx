@@ -51,6 +51,22 @@ const TASKS: Task[] = [
   { id: 'TASK-2005', title: 'Zip logs', status: 'canceled', priority: 'high' },
 ].map((task) => ({ ...task, label: 'none' }))
 
+// More rows than the ten that 'auto' samples to pick a sort fn.
+const SORT_TASKS: Task[] = [
+  ...TASKS,
+  { id: 'TASK-3006', title: 'clean cache', status: 'in progress' },
+  { id: 'TASK-3007', title: 'Deploy app', status: 'done' },
+  { id: 'TASK-3008', title: 'enable logs', status: 'backlog' },
+  { id: 'TASK-3009', title: 'Group items', status: 'todo' },
+  { id: 'TASK-3010', title: 'hide menu', status: 'canceled' },
+  { id: 'TASK-3011', title: 'Index pages 3', status: 'done' },
+  { id: 'TASK-3012', title: 'join tables', status: 'in progress' },
+].map((task, i) => ({
+  label: 'none',
+  priority: ['low', 'high', 'medium'][i % 3],
+  ...task,
+}))
+
 function buildTasks(count: number): Task[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `TASK-${3000 + i}`,
@@ -92,6 +108,114 @@ describe('TasksTable', () => {
 
   describe('sorting', () => {
     it('sorts titles case-insensitively with numbers in numeric order', async () => {
+      const { container } = await renderTable(SORT_TASKS)
+
+      await sortBy('Title', 'Asc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Title'))
+        .toEqual([
+          'Add tests',
+          'build docs',
+          'clean cache',
+          'Deploy app',
+          'enable logs',
+          'fix bug 2',
+          'fix bug 10',
+          'Group items',
+          'hide menu',
+          'Index pages 3',
+        ])
+
+      await sortBy('Title', 'Desc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Title'))
+        .toEqual([
+          'Zip logs',
+          'join tables',
+          'Index pages 3',
+          'hide menu',
+          'Group items',
+          'fix bug 10',
+          'fix bug 2',
+          'enable logs',
+          'Deploy app',
+          'clean cache',
+        ])
+    })
+
+    it('sorts by status', async () => {
+      const { container } = await renderTable(SORT_TASKS)
+
+      await sortBy('Status', 'Asc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Status'))
+        .toEqual([
+          'Backlog',
+          'Backlog',
+          'Canceled',
+          'Canceled',
+          'Done',
+          'Done',
+          'Done',
+          'In Progress',
+          'In Progress',
+          'Todo',
+        ])
+
+      await sortBy('Status', 'Desc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Status'))
+        .toEqual([
+          'Todo',
+          'Todo',
+          'Todo',
+          'In Progress',
+          'In Progress',
+          'Done',
+          'Done',
+          'Done',
+          'Canceled',
+          'Canceled',
+        ])
+    })
+
+    it('sorts by priority', async () => {
+      const { container } = await renderTable(SORT_TASKS)
+
+      await sortBy('Priority', 'Asc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Priority'))
+        .toEqual([
+          'High',
+          'High',
+          'High',
+          'High',
+          'Low',
+          'Low',
+          'Low',
+          'Low',
+          'Medium',
+          'Medium',
+        ])
+
+      await sortBy('Priority', 'Desc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Priority'))
+        .toEqual([
+          'Medium',
+          'Medium',
+          'Medium',
+          'Medium',
+          'Low',
+          'Low',
+          'Low',
+          'Low',
+          'High',
+          'High',
+        ])
+    })
+
+    it('sorts the same way when ten rows or fewer match', async () => {
       const { container } = await renderTable()
 
       await sortBy('Title', 'Asc')
@@ -104,45 +228,6 @@ describe('TasksTable', () => {
           'fix bug 10',
           'Zip logs',
         ])
-
-      await sortBy('Title', 'Desc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Title'))
-        .toEqual([
-          'Zip logs',
-          'fix bug 10',
-          'fix bug 2',
-          'build docs',
-          'Add tests',
-        ])
-    })
-
-    it('sorts by status', async () => {
-      const { container } = await renderTable()
-
-      await sortBy('Status', 'Asc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Status'))
-        .toEqual(['Backlog', 'Canceled', 'Done', 'Todo', 'Todo'])
-
-      await sortBy('Status', 'Desc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Status'))
-        .toEqual(['Todo', 'Todo', 'Done', 'Canceled', 'Backlog'])
-    })
-
-    it('sorts by priority', async () => {
-      const { container } = await renderTable()
-
-      await sortBy('Priority', 'Asc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Priority'))
-        .toEqual(['High', 'High', 'Low', 'Low', 'Medium'])
-
-      await sortBy('Priority', 'Desc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Priority'))
-        .toEqual(['Medium', 'Low', 'Low', 'High', 'High'])
     })
 
     it('only offers sorting on the title, status and priority columns', async () => {

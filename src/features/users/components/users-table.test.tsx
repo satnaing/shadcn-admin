@@ -22,9 +22,21 @@ const NAMES = [
   ['Dave7', 'nina'],
 ]
 
-function buildUsers(count: number): User[] {
+// More rows than the ten that 'auto' samples to pick a sort fn.
+const SORT_NAMES = [
+  ...NAMES,
+  ['erin', 'Oscar'],
+  ['Frank3', 'pat'],
+  ['gina', 'quinn'],
+  ['Hank', 'Rita'],
+  ['ivy1', 'sam'],
+  ['Jack', 'Tom'],
+  ['kate20', 'uma'],
+]
+
+function buildUsers(count: number, names = NAMES): User[] {
   return Array.from({ length: count }, (_, i) => {
-    const [username, mailbox] = NAMES[i] ?? [`user${i + 1}`, `person${i + 1}`]
+    const [username, mailbox] = names[i] ?? [`user${i + 1}`, `person${i + 1}`]
     return {
       id: `id-${i + 1}`,
       firstName: `First${i + 1}`,
@@ -81,21 +93,88 @@ describe('UsersTable', () => {
 
   describe('sorting', () => {
     it('sorts usernames case-insensitively with numbers in numeric order', async () => {
+      const { container } = await render(
+        <Harness data={buildUsers(12, SORT_NAMES)} />
+      )
+
+      await sortBy('Username', 'Asc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toEqual([
+          'Alice',
+          'bob2',
+          'bob10',
+          'carol',
+          'Dave7',
+          'erin',
+          'Frank3',
+          'gina',
+          'Hank',
+          'ivy1',
+        ])
+
+      await sortBy('Username', 'Desc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toEqual([
+          'kate20',
+          'Jack',
+          'ivy1',
+          'Hank',
+          'gina',
+          'Frank3',
+          'erin',
+          'Dave7',
+          'carol',
+          'bob10',
+        ])
+    })
+
+    it('sorts emails case-insensitively', async () => {
+      const { container } = await render(
+        <Harness data={buildUsers(12, SORT_NAMES)} />
+      )
+
+      await sortBy('Email', 'Asc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Email'))
+        .toEqual([
+          'adam@example.com',
+          'Liam@example.com',
+          'mona@example.com',
+          'nina@example.com',
+          'Oscar@example.com',
+          'pat@example.com',
+          'quinn@example.com',
+          'Rita@example.com',
+          'sam@example.com',
+          'Tom@example.com',
+        ])
+
+      await sortBy('Email', 'Desc')
+      await expect
+        .poll(() => getColumnTexts(container, 'Email'))
+        .toEqual([
+          'Zed@example.com',
+          'uma@example.com',
+          'Tom@example.com',
+          'sam@example.com',
+          'Rita@example.com',
+          'quinn@example.com',
+          'pat@example.com',
+          'Oscar@example.com',
+          'nina@example.com',
+          'mona@example.com',
+        ])
+    })
+
+    it('sorts the same way when ten rows or fewer match', async () => {
       const { container } = await render(<Harness data={buildUsers(5)} />)
 
       await sortBy('Username', 'Asc')
       await expect
         .poll(() => getColumnTexts(container, 'Username'))
         .toEqual(['Alice', 'bob2', 'bob10', 'carol', 'Dave7'])
-
-      await sortBy('Username', 'Desc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Username'))
-        .toEqual(['Dave7', 'carol', 'bob10', 'bob2', 'Alice'])
-    })
-
-    it('sorts emails case-insensitively', async () => {
-      const { container } = await render(<Harness data={buildUsers(5)} />)
 
       await sortBy('Email', 'Asc')
       await expect
@@ -106,17 +185,6 @@ describe('UsersTable', () => {
           'mona@example.com',
           'nina@example.com',
           'Zed@example.com',
-        ])
-
-      await sortBy('Email', 'Desc')
-      await expect
-        .poll(() => getColumnTexts(container, 'Email'))
-        .toEqual([
-          'Zed@example.com',
-          'nina@example.com',
-          'mona@example.com',
-          'Liam@example.com',
-          'adam@example.com',
         ])
     })
 
