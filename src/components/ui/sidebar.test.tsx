@@ -6,7 +6,17 @@ import {
   SidebarContent,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from './sidebar'
+
+function OpenSidebarButton() {
+  const { setOpenMobile } = useSidebar()
+  return (
+    <button type='button' onClick={() => setOpenMobile(true)}>
+      Open Sidebar
+    </button>
+  )
+}
 
 afterEach(async () => {
   document.documentElement.dir = 'ltr'
@@ -32,7 +42,6 @@ describe.each(['ltr', 'rtl'] as const)('SidebarTrigger (%s)', (direction) => {
       includeHidden: true,
     })
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'true')
-    // Focus is explicit here; end-to-end checks separately verify Tab reachability.
     trigger.element().focus()
     await userEvent.keyboard('{Enter}')
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'false')
@@ -65,5 +74,40 @@ describe.each(['ltr', 'rtl'] as const)('SidebarTrigger (%s)', (direction) => {
     await userEvent.keyboard('{Escape}')
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'false')
     await expect.element(trigger).toHaveFocus()
+  })
+
+  it('restores focus to whichever control opened the mobile sheet', async () => {
+    await page.viewport(390, 844)
+    document.documentElement.dir = direction
+    const screen = await render(
+      <SidebarProvider defaultOpen>
+        <Sidebar>
+          <SidebarContent>
+            <a href='#navigation'>Navigation</a>
+          </SidebarContent>
+        </Sidebar>
+        <SidebarTrigger />
+        <OpenSidebarButton />
+      </SidebarProvider>
+    )
+    const trigger = screen.getByRole('button', {
+      name: 'Toggle Sidebar',
+      includeHidden: true,
+    })
+    const openButton = screen.getByRole('button', {
+      name: 'Open Sidebar',
+      includeHidden: true,
+    })
+    trigger.element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(trigger).toHaveFocus()
+
+    openButton.element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(openButton).toHaveFocus()
   })
 })

@@ -37,7 +37,6 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
-  mobileOpenerRef: React.RefObject<HTMLElement | null>
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -65,7 +64,6 @@ function SidebarProvider({
   onOpenChange?: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
-  const mobileOpenerRef = React.useRef<HTMLElement | null>(null)
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.
@@ -89,14 +87,8 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    if (isMobile && !openMobile) {
-      mobileOpenerRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null
-    }
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
-  }, [isMobile, openMobile, setOpen, setOpenMobile])
+  }, [isMobile, setOpen, setOpenMobile])
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -127,7 +119,6 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
-      mobileOpenerRef,
     }),
     [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
   )
@@ -169,8 +160,8 @@ function Sidebar({
   variant?: 'sidebar' | 'floating' | 'inset'
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }) {
-  const { isMobile, state, openMobile, setOpenMobile, mobileOpenerRef } =
-    useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const mobileOpenerRef = React.useRef<HTMLElement | null>(null)
 
   if (collapsible === 'none') {
     return (
@@ -191,6 +182,12 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
+          onOpenAutoFocus={() => {
+            mobileOpenerRef.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null
+          }}
           onCloseAutoFocus={(event) => {
             // SidebarTrigger controls this Sheet without a Radix SheetTrigger,
             // so restore the real keyboard opener explicitly when it closes.
