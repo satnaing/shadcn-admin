@@ -92,7 +92,7 @@ export function TasksTable({ data }: DataTableProps) {
     globalFilterFn: (row, _columnId, filterValue) => {
       const id = String(row.getValue('id')).toLowerCase()
       const title = String(row.getValue('title')).toLowerCase()
-      const searchValue = String(filterValue).toLowerCase()
+      const searchValue = String(filterValue).trim().toLowerCase()
 
       return id.includes(searchValue) || title.includes(searchValue)
     },

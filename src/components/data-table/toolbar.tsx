@@ -21,6 +21,9 @@ type DataTableToolbarProps<TData extends RowData> = {
   }[]
 }
 
+const hasText = (value: unknown) =>
+  typeof value === 'string' && value.trim() !== ''
+
 export function DataTableToolbar<TData extends RowData>({
   table,
   searchPlaceholder = 'Filter...',
@@ -28,7 +31,10 @@ export function DataTableToolbar<TData extends RowData>({
   filters = [],
 }: DataTableToolbarProps<TData>) {
   const { columnFilters, globalFilter } = table.state
-  const isFiltered = columnFilters.length > 0 || globalFilter
+  const isFiltered =
+    columnFilters.some(
+      ({ value }) => typeof value !== 'string' || hasText(value)
+    ) || hasText(globalFilter)
 
   return (
     <div className='flex items-center justify-between'>

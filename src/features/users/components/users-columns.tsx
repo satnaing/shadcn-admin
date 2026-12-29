@@ -47,6 +47,10 @@ export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
     cell: ({ row }) => (
       <LongText className='max-w-36 ps-3'>{row.getValue('username')}</LongText>
     ),
+    filterFn: (row, id, value) => {
+      const searchValue = String(value).trim().toLowerCase()
+      return String(row.getValue(id)).toLowerCase().includes(searchValue)
+    },
     meta: {
       className: cn(
         'drop-shadow-[0_1px_2px_rgb(0_0_0_/_0.1)] dark:drop-shadow-[0_1px_2px_rgb(255_255_255_/_0.1)]',

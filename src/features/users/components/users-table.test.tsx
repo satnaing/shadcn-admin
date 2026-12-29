@@ -278,6 +278,54 @@ describe('UsersTable', () => {
         .toEqual(['carol'])
     })
 
+    it('ignores spaces before and after the username filter', async () => {
+      const { container } = await render(<Harness data={buildUsers(5)} />)
+      const searchInput = page.getByPlaceholder('Filter users...')
+
+      await userEvent.fill(searchInput, 'bob ')
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toEqual(['bob10', 'bob2'])
+      await expect.element(searchInput).toHaveValue('bob ')
+
+      await userEvent.fill(searchInput, ' car')
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toEqual(['carol'])
+    })
+
+    it('ignores spaces around a username filter that comes from the URL', async () => {
+      const { container } = await render(
+        <Harness data={buildUsers(5)} initialSearch={{ username: 'bob ' }} />
+      )
+
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toEqual(['bob10', 'bob2'])
+    })
+
+    it('shows every row and no reset button when the filter is only spaces', async () => {
+      const { container } = await render(<Harness data={buildUsers(5)} />)
+      const searchInput = page.getByPlaceholder('Filter users...')
+
+      await userEvent.fill(searchInput, 'bob')
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toHaveLength(2)
+      await expect
+        .element(page.getByRole('button', { name: 'Reset' }))
+        .toBeVisible()
+
+      await userEvent.fill(searchInput, '  ')
+      await expect
+        .poll(() => getColumnTexts(container, 'Username'))
+        .toHaveLength(5)
+      await expect.element(page.getByTestId('search')).toHaveTextContent('{}')
+      await expect
+        .element(page.getByRole('button', { name: 'Reset' }))
+        .not.toBeInTheDocument()
+    })
+
     it('filters by status and by role, alone and together', async () => {
       const { container } = await render(<Harness data={buildUsers(8)} />)
 
