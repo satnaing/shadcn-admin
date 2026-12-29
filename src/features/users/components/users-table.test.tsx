@@ -71,6 +71,38 @@ function Harness({
   )
 }
 
+// Keeps a browser-like history, so a test can go Back and Forward.
+function HistoryHarness({
+  data,
+  initialSearch = {},
+}: {
+  data: User[]
+  initialSearch?: Record<string, unknown>
+}) {
+  const [history, setHistory] = useState({ entries: [initialSearch], index: 0 })
+  const search = history.entries[history.index]
+  const navigate: NavigateFn = (opts) =>
+    setHistory((h) => {
+      const next = resolveSearch(h.entries[h.index], opts.search)
+      const kept = h.entries.slice(0, opts.replace ? h.index : h.index + 1)
+      return { entries: [...kept, next], index: kept.length }
+    })
+  const go = (delta: number) =>
+    setHistory((h) => ({
+      ...h,
+      index: Math.min(Math.max(h.index + delta, 0), h.entries.length - 1),
+    }))
+
+  return (
+    <UsersProvider>
+      <UsersTable data={data} search={search} navigate={navigate} />
+      <button onClick={() => go(-1)}>History back</button>
+      <button onClick={() => go(1)}>History forward</button>
+      <output data-testid='search'>{JSON.stringify(search)}</output>
+    </UsersProvider>
+  )
+}
+
 async function sortBy(header: string, direction: 'Asc' | 'Desc') {
   await userEvent.click(
     page.getByRole('columnheader').getByRole('button', { name: header })
@@ -389,6 +421,30 @@ describe('UsersTable', () => {
       await expect
         .poll(() => getColumnTexts(container, 'Username')?.[0])
         .toBe('user21')
+    })
+
+    it('keeps the page and the filters in step with Back and Forward', async () => {
+      await render(
+        <HistoryHarness data={buildUsers(25)} initialSearch={{ page: 2 }} />
+      )
+      await expect.element(page.getByText('Page 2 of 3').first()).toBeVisible()
+
+      await toggleFacet('Status', 'Active')
+      await expect.element(page.getByText('Page 1 of 1').first()).toBeVisible()
+
+      await userEvent.click(page.getByRole('button', { name: 'History back' }))
+      await expect.element(page.getByText('Page 2 of 3').first()).toBeVisible()
+      await expect
+        .element(page.getByTestId('search'))
+        .toHaveTextContent('{"page":2}')
+
+      await userEvent.click(
+        page.getByRole('button', { name: 'History forward' })
+      )
+      await expect
+        .element(page.getByTestId('search'))
+        .toHaveTextContent('{"status":["active"]}')
+      await expect.element(page.getByText('Page 1 of 1').first()).toBeVisible()
     })
 
     it('falls back to the first page when the URL page is out of range', async () => {

@@ -77,7 +77,16 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
     onPaginationChange,
     onColumnFiltersChange,
     onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
+    // The URL hook already returns to the first page when a filter changes.
+    // The table's own reset would also fire on Back and Forward and lose the
+    // URL's page, so only sorting resets it here.
+    autoResetPageIndex: false,
+    onSortingChange: (updater) => {
+      setSorting(updater)
+      if (pagination.pageIndex > 0) {
+        onPaginationChange({ ...pagination, pageIndex: 0 })
+      }
+    },
     onColumnVisibilityChange: setColumnVisibility,
   })
 
