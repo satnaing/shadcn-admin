@@ -71,6 +71,7 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
                   onClick={() => handleRemoveUser(user.id)}
                 >
                   <X className='h-3 w-3 text-muted-foreground hover:text-foreground' />
+                  <span className='sr-only'>Remove {user.fullName}</span>
                 </button>
               </Badge>
             ))}

@@ -91,6 +91,7 @@ export function Chats() {
                   className='rounded-lg'
                 >
                   <Edit size={24} className='stroke-muted-foreground' />
+                  <span className='sr-only'>New message</span>
                 </Button>
               </div>
 
@@ -177,6 +178,7 @@ export function Chats() {
                     onClick={() => setMobileSelectedUser(null)}
                   >
                     <ArrowLeft className='rtl:rotate-180' />
+                    <span className='sr-only'>Back to conversations</span>
                   </Button>
                   <div className='flex items-center gap-2 lg:gap-4'>
                     <Avatar className='size-9 lg:size-11'>
@@ -207,6 +209,7 @@ export function Chats() {
                     className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
                   >
                     <Video size={22} className='stroke-muted-foreground' />
+                    <span className='sr-only'>Start video call</span>
                   </Button>
                   <Button
                     size='icon'
@@ -214,6 +217,7 @@ export function Chats() {
                     className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
                   >
                     <Phone size={22} className='stroke-muted-foreground' />
+                    <span className='sr-only'>Start voice call</span>
                   </Button>
                   <Button
                     size='icon'
@@ -221,6 +225,7 @@ export function Chats() {
                     className='h-10 rounded-md sm:h-8 sm:w-4 lg:h-10 lg:w-6'
                   >
                     <MoreVertical className='stroke-muted-foreground sm:size-5' />
+                    <span className='sr-only'>More options</span>
                   </Button>
                 </div>
               </div>
@@ -271,6 +276,7 @@ export function Chats() {
                         className='h-8 rounded-md'
                       >
                         <Plus size={20} className='stroke-muted-foreground' />
+                        <span className='sr-only'>Add attachment</span>
                       </Button>
                       <Button
                         size='icon'
@@ -282,6 +288,7 @@ export function Chats() {
                           size={20}
                           className='stroke-muted-foreground'
                         />
+                        <span className='sr-only'>Attach image</span>
                       </Button>
                       <Button
                         size='icon'
@@ -293,6 +300,7 @@ export function Chats() {
                           size={20}
                           className='stroke-muted-foreground'
                         />
+                        <span className='sr-only'>Attach file</span>
                       </Button>
                     </div>
                     <label className='flex-1'>
@@ -309,6 +317,7 @@ export function Chats() {
                       className='hidden sm:inline-flex'
                     >
                       <Send size={20} />
+                      <span className='sr-only'>Send message</span>
                     </Button>
                   </div>
                   <Button className='h-full sm:hidden'>
