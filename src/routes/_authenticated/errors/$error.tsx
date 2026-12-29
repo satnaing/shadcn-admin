@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
@@ -35,9 +36,9 @@ function RouteComponent() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <div className='flex-1 [&>div]:h-full'>
+      <Main fluid className='flex-1 p-0 [&>div]:h-full'>
         <ErrorComponent />
-      </div>
+      </Main>
     </>
   )
 }
