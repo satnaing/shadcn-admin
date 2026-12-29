@@ -20,7 +20,7 @@ describe('TasksImportDialog', () => {
       level: 2,
       name: /Import Tasks/i,
     })
-    const desc = getByText('Import tasks quickly from a CSV file')
+    const desc = getByText('Import tasks quickly from a CSV file.')
     const fileInput = getByLabelText('File')
     const closeButtons = getByRole('dialog')
       .getByRole('button', { name: 'Close' })
