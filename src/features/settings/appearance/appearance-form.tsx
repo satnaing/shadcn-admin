@@ -99,23 +99,23 @@ export function AppearanceForm() {
                 className='grid max-w-md grid-cols-2 gap-8 pt-2'
               >
                 <FormItem>
-                  <FormLabel className='w-fit flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
+                  <FormLabel className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
                     <FormControl>
                       <RadioGroupItem value='light' className='sr-only' />
                     </FormControl>
-                    <div className='items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
+                    <div className='w-full items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
                       <div className='space-y-2 rounded-sm bg-[#ecedef] p-2'>
                         <div className='space-y-2 rounded-md bg-white p-2 shadow-xs'>
-                          <div className='h-2 w-20 rounded-lg bg-[#ecedef]' />
-                          <div className='h-2 w-25 rounded-lg bg-[#ecedef]' />
+                          <div className='h-2 w-20/31 rounded-lg bg-[#ecedef]' />
+                          <div className='h-2 w-25/31 rounded-lg bg-[#ecedef]' />
                         </div>
                         <div className='flex items-center space-x-2 rounded-md bg-white p-2 shadow-xs'>
-                          <div className='h-4 w-4 rounded-full bg-[#ecedef]' />
-                          <div className='h-2 w-25 rounded-lg bg-[#ecedef]' />
+                          <div className='h-4 w-4 shrink-0 rounded-full bg-[#ecedef]' />
+                          <div className='h-2 flex-1 rounded-lg bg-[#ecedef]' />
                         </div>
                         <div className='flex items-center space-x-2 rounded-md bg-white p-2 shadow-xs'>
-                          <div className='h-4 w-4 rounded-full bg-[#ecedef]' />
-                          <div className='h-2 w-25 rounded-lg bg-[#ecedef]' />
+                          <div className='h-4 w-4 shrink-0 rounded-full bg-[#ecedef]' />
+                          <div className='h-2 flex-1 rounded-lg bg-[#ecedef]' />
                         </div>
                       </div>
                     </div>
@@ -125,23 +125,23 @@ export function AppearanceForm() {
                   </FormLabel>
                 </FormItem>
                 <FormItem>
-                  <FormLabel className='w-fit flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
+                  <FormLabel className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
                     <FormControl>
                       <RadioGroupItem value='dark' className='sr-only' />
                     </FormControl>
-                    <div className='items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground'>
+                    <div className='w-full items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground'>
                       <div className='space-y-2 rounded-sm bg-slate-950 p-2'>
                         <div className='space-y-2 rounded-md bg-slate-800 p-2 shadow-xs'>
-                          <div className='h-2 w-20 rounded-lg bg-slate-400' />
-                          <div className='h-2 w-25 rounded-lg bg-slate-400' />
+                          <div className='h-2 w-20/31 rounded-lg bg-slate-400' />
+                          <div className='h-2 w-25/31 rounded-lg bg-slate-400' />
                         </div>
                         <div className='flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-xs'>
-                          <div className='h-4 w-4 rounded-full bg-slate-400' />
-                          <div className='h-2 w-25 rounded-lg bg-slate-400' />
+                          <div className='h-4 w-4 shrink-0 rounded-full bg-slate-400' />
+                          <div className='h-2 flex-1 rounded-lg bg-slate-400' />
                         </div>
                         <div className='flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-xs'>
-                          <div className='h-4 w-4 rounded-full bg-slate-400' />
-                          <div className='h-2 w-25 rounded-lg bg-slate-400' />
+                          <div className='h-4 w-4 shrink-0 rounded-full bg-slate-400' />
+                          <div className='h-2 flex-1 rounded-lg bg-slate-400' />
                         </div>
                       </div>
                     </div>
@@ -151,12 +151,12 @@ export function AppearanceForm() {
                   </FormLabel>
                 </FormItem>
                 <FormItem>
-                  <FormLabel className='w-fit flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
+                  <FormLabel className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
                     <FormControl>
                       <RadioGroupItem value='system' className='sr-only' />
                     </FormControl>
-                    <div className='items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
-                      <div className='grid w-39 grid-cols-2 overflow-hidden rounded-sm'>
+                    <div className='w-full items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
+                      <div className='grid w-full grid-cols-2 overflow-hidden rounded-sm'>
                         <div className='space-y-2 bg-[#ecedef] py-2 ps-2'>
                           <div className='space-y-2 rounded-s-md bg-white py-2 ps-2 shadow-xs'>
                             <div className='h-2 w-full rounded-s-lg bg-[#ecedef]' />
