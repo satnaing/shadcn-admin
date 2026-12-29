@@ -100,7 +100,7 @@ export function TasksTable({ data }: DataTableProps) {
   return (
     <div
       className={cn(
-        'max-sm:has-[div[role="toolbar"]]:mb-16', // Add margin bottom to the table on mobile when the toolbar is visible
+        'has-[div[role="toolbar"]]:mb-16', // Reserve room for the bulk actions toolbar so it doesn't cover the pagination
         'flex flex-1 flex-col gap-4'
       )}
     >
