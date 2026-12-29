@@ -1,12 +1,13 @@
-import { type Table } from '@tanstack/react-table'
+import { type ReactTable, type RowData } from '@tanstack/react-table'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DataTableFacetedFilter } from './faceted-filter'
+import { type DataTableFeatures } from './features'
 import { DataTableViewOptions } from './view-options'
 
-type DataTableToolbarProps<TData> = {
-  table: Table<TData>
+type DataTableToolbarProps<TData extends RowData> = {
+  table: ReactTable<DataTableFeatures, TData>
   searchPlaceholder?: string
   searchKey?: string
   filters?: {
@@ -20,14 +21,14 @@ type DataTableToolbarProps<TData> = {
   }[]
 }
 
-export function DataTableToolbar<TData>({
+export function DataTableToolbar<TData extends RowData>({
   table,
   searchPlaceholder = 'Filter...',
   searchKey,
   filters = [],
 }: DataTableToolbarProps<TData>) {
-  const isFiltered =
-    table.getState().columnFilters.length > 0 || table.getState().globalFilter
+  const { columnFilters, globalFilter } = table.state
+  const isFiltered = columnFilters.length > 0 || globalFilter
 
   return (
     <div className='flex items-center justify-between'>
@@ -46,7 +47,7 @@ export function DataTableToolbar<TData>({
         ) : (
           <Input
             placeholder={searchPlaceholder}
-            value={table.getState().globalFilter ?? ''}
+            value={globalFilter ?? ''}
             onChange={(event) => table.setGlobalFilter(event.target.value)}
             className='h-8 w-37.5 lg:w-62.5'
           />
