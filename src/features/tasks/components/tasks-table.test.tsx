@@ -283,6 +283,55 @@ describe('TasksTable', () => {
         .toEqual(['build docs'])
     })
 
+    it('ignores spaces before and after the search text', async () => {
+      const { container } = await renderTable()
+      const searchInput = page.getByPlaceholder('Filter by title or ID...')
+
+      await userEvent.fill(searchInput, 'docs ')
+      await expect
+        .poll(() => getColumnTexts(container, 'Title'))
+        .toEqual(['build docs'])
+      await expect.element(searchInput).toHaveValue('docs ')
+      expect(router.getSearch()).toEqual({ filter: 'docs' })
+
+      await userEvent.fill(searchInput, ' task-2')
+      await expect
+        .poll(() => getColumnTexts(container, 'Title'))
+        .toEqual(['Zip logs'])
+    })
+
+    it('shows every row and no reset button when the search is only spaces', async () => {
+      const data: Task[] = [
+        ...TASKS,
+        {
+          id: 'TASK-4000',
+          title: 'Refactor',
+          status: 'todo',
+          label: 'none',
+          priority: 'low',
+        },
+      ]
+      const { container } = await renderTable(data)
+      const searchInput = page.getByPlaceholder('Filter by title or ID...')
+
+      await userEvent.fill(searchInput, 'fix')
+      await expect
+        .poll(() => getColumnTexts(container, 'Title'))
+        .toHaveLength(2)
+      await expect
+        .element(page.getByRole('button', { name: 'Reset' }))
+        .toBeVisible()
+
+      await userEvent.fill(searchInput, '  ')
+      await expect
+        .poll(() => getColumnTexts(container, 'Title'))
+        .toHaveLength(6)
+      expect(router.getSearch()).toEqual({})
+      await expect
+        .element(page.getByRole('button', { name: 'Reset' }))
+        .not.toBeInTheDocument()
+    })
+
     it('filters by status and by priority, alone and together', async () => {
       const { container } = await renderTable()
 
