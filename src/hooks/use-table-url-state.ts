@@ -48,6 +48,49 @@ type UseTableUrlStateParams = {
   >
 }
 
+type ColumnFilterConfig = NonNullable<
+  UseTableUrlStateParams['columnFilters']
+>[number]
+
+// A column's filter value as the URL holds it: undefined when empty
+function filterUrlValue(cfg: ColumnFilterConfig, filters: ColumnFiltersState) {
+  const value = filters.find((f) => f.id === cfg.columnId)?.value
+  if (cfg.type === 'string') {
+    return typeof value === 'string' && value.trim() !== '' ? value : undefined
+  }
+  return Array.isArray(value) && value.length > 0 ? value : undefined
+}
+
+// Local state that follows the URL when it changes from outside (Back,
+// Forward, a link), but not when the URL is only catching up to our own writes.
+function useUrlBackedState<T>(urlValue: T, toUrlKey: (value: T) => string) {
+  const urlKey = toUrlKey(urlValue)
+  const [value, setValue] = useState(urlValue)
+  const [seen, setSeen] = useState({ urlKey, pending: [] as string[] })
+
+  if (seen.urlKey !== urlKey) {
+    const ownWrite = seen.pending.indexOf(urlKey)
+    if (ownWrite === -1) {
+      setValue(urlValue)
+      setSeen({ urlKey, pending: [] })
+    } else {
+      setSeen({ urlKey, pending: seen.pending.slice(ownWrite + 1) })
+    }
+  }
+
+  const setLocal = (next: T) => {
+    const nextKey = toUrlKey(next)
+    setValue(next)
+    setSeen((s) =>
+      s.pending.length === 0 && s.urlKey === nextKey
+        ? s
+        : { ...s, pending: [...s.pending, nextKey] }
+    )
+  }
+
+  return [value, setLocal] as const
+}
+
 type UseTableUrlStateReturn = {
   // Global filter
   globalFilter?: string
@@ -85,8 +128,8 @@ export function useTableUrlState(
   const globalFilterEnabled = globalFilterCfg?.enabled ?? true
   const trimGlobal = globalFilterCfg?.trim ?? true
 
-  // Build initial column filters from the current search params
-  const initialColumnFilters: ColumnFiltersState = useMemo(() => {
+  // Column filters as the URL holds them
+  const urlColumnFilters: ColumnFiltersState = useMemo(() => {
     const collected: ColumnFiltersState = []
     for (const cfg of columnFiltersCfg) {
       const raw = (search as SearchRecord)[cfg.searchKey]
@@ -107,8 +150,14 @@ export function useTableUrlState(
     return collected
   }, [columnFiltersCfg, search])
 
-  const [columnFilters, setColumnFilters] =
-    useState<ColumnFiltersState>(initialColumnFilters)
+  // The column filters the URL ends up with once `filters` are written to it
+  const toColumnFiltersUrlKey = (filters: ColumnFiltersState) =>
+    JSON.stringify(columnFiltersCfg.map((cfg) => filterUrlValue(cfg, filters)))
+
+  const [columnFilters, setColumnFilters] = useUrlBackedState(
+    urlColumnFilters,
+    toColumnFiltersUrlKey
+  )
 
   const pagination: PaginationState = useMemo(() => {
     const rawPage = (search as SearchRecord)[pageKey]
@@ -133,22 +182,24 @@ export function useTableUrlState(
     })
   }
 
-  const [globalFilter, setGlobalFilter] = useState<string | undefined>(() => {
-    if (!globalFilterEnabled) return undefined
-    const raw = (search as SearchRecord)[globalFilterKey]
-    return typeof raw === 'string' ? raw : ''
-  })
+  const rawGlobalFilter = (search as SearchRecord)[globalFilterKey]
+  const toGlobalFilterUrlKey = (value: string) =>
+    trimGlobal ? value.trim() : value
+  const [globalFilter, setGlobalFilter] = useUrlBackedState(
+    typeof rawGlobalFilter === 'string' ? rawGlobalFilter : '',
+    toGlobalFilterUrlKey
+  )
 
   const onGlobalFilterChange: OnChangeFn<string> | undefined =
     globalFilterEnabled
       ? (updater) => {
           const next =
-            typeof updater === 'function'
-              ? updater(globalFilter ?? '')
-              : updater
-          const value = trimGlobal ? next.trim() : next
-          setGlobalFilter(value)
+            typeof updater === 'function' ? updater(globalFilter) : updater
+          const value = toGlobalFilterUrlKey(next)
+          setGlobalFilter(next)
           navigate({
+            // Typing replaces the history entry, so one Back leaves the search
+            replace: toGlobalFilterUrlKey(globalFilter) !== '',
             search: (prev) => ({
               ...(prev as SearchRecord),
               [pageKey]: undefined,
@@ -164,24 +215,29 @@ export function useTableUrlState(
     setColumnFilters(next)
 
     const patch: Record<string, unknown> = {}
-
     for (const cfg of columnFiltersCfg) {
-      const found = next.find((f) => f.id === cfg.columnId)
+      const value = filterUrlValue(cfg, next)
       const serialize = cfg.serialize ?? ((v: unknown) => v)
-      if (cfg.type === 'string') {
-        const value =
-          typeof found?.value === 'string' ? (found.value as string) : ''
-        patch[cfg.searchKey] =
-          value.trim() !== '' ? serialize(value) : undefined
-      } else {
-        const value = Array.isArray(found?.value)
-          ? (found!.value as unknown[])
-          : []
-        patch[cfg.searchKey] = value.length > 0 ? serialize(value) : undefined
-      }
+      patch[cfg.searchKey] = value === undefined ? undefined : serialize(value)
     }
 
+    // Typing in a text filter that already has a value replaces the history
+    // entry; a facet or a new text filter pushes one
+    const changed = columnFiltersCfg.filter(
+      (cfg) =>
+        JSON.stringify(filterUrlValue(cfg, next)) !==
+        JSON.stringify(filterUrlValue(cfg, columnFilters))
+    )
+    const replace =
+      changed.length > 0 &&
+      changed.every(
+        (cfg) =>
+          cfg.type === 'string' &&
+          filterUrlValue(cfg, columnFilters) !== undefined
+      )
+
     navigate({
+      replace,
       search: (prev) => ({
         ...(prev as SearchRecord),
         [pageKey]: undefined,
@@ -208,7 +264,7 @@ export function useTableUrlState(
   }
 
   return {
-    globalFilter: globalFilterEnabled ? (globalFilter ?? '') : undefined,
+    globalFilter: globalFilterEnabled ? globalFilter : undefined,
     onGlobalFilterChange,
     columnFilters,
     onColumnFiltersChange,
