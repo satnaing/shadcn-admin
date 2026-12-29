@@ -21,6 +21,8 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // A cached optimizer skips the scan, so a new test file's deps reload Vite mid-run.
+  optimizeDeps: process.env.VITEST ? { force: true } : undefined,
   test: {
     silent: 'passed-only',
     unstubEnvs: true,
