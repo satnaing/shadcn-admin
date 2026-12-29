@@ -20,7 +20,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const appearanceFormSchema = z.object({
-  theme: z.enum(['light', 'dark']),
+  theme: z.enum(['light', 'dark', 'system']),
   font: z.enum(fonts),
 })
 
@@ -32,7 +32,7 @@ export function AppearanceForm() {
 
   // This can come from your database or API.
   const defaultValues: Partial<AppearanceFormValues> = {
-    theme: theme as 'light' | 'dark',
+    theme,
     font,
   }
 
@@ -147,6 +147,46 @@ export function AppearanceForm() {
                     </div>
                     <span className='block w-full p-2 text-center font-normal'>
                       Dark
+                    </span>
+                  </FormLabel>
+                </FormItem>
+                <FormItem>
+                  <FormLabel className='[&:has([data-state=checked])>div]:border-primary'>
+                    <FormControl>
+                      <RadioGroupItem value='system' className='sr-only' />
+                    </FormControl>
+                    <div className='items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
+                      <div className='grid w-39 grid-cols-2 overflow-hidden rounded-sm'>
+                        <div className='space-y-2 bg-[#ecedef] py-2 ps-2'>
+                          <div className='space-y-2 rounded-s-md bg-white py-2 ps-2 shadow-xs'>
+                            <div className='h-2 w-full rounded-s-lg bg-[#ecedef]' />
+                            <div className='h-2 w-full rounded-s-lg bg-[#ecedef]' />
+                          </div>
+                          <div className='flex h-8 items-center space-x-2 rounded-s-md bg-white ps-2 shadow-xs'>
+                            <div className='h-4 w-4 shrink-0 rounded-full bg-[#ecedef]' />
+                            <div className='h-2 w-full rounded-s-lg bg-[#ecedef]' />
+                          </div>
+                          <div className='flex h-8 items-center space-x-2 rounded-s-md bg-white ps-2 shadow-xs'>
+                            <div className='h-4 w-4 shrink-0 rounded-full bg-[#ecedef]' />
+                            <div className='h-2 w-full rounded-s-lg bg-[#ecedef]' />
+                          </div>
+                        </div>
+                        <div className='space-y-2 bg-slate-950 py-2 pe-2'>
+                          <div className='space-y-2 rounded-e-md bg-slate-800 py-2 pe-2 shadow-xs'>
+                            <div className='h-2 w-1/2 rounded-e-lg bg-slate-400' />
+                            <div className='h-2 w-3/4 rounded-e-lg bg-slate-400' />
+                          </div>
+                          <div className='flex h-8 items-center rounded-e-md bg-slate-800 pe-2 shadow-xs'>
+                            <div className='h-2 w-3/4 rounded-e-lg bg-slate-400' />
+                          </div>
+                          <div className='flex h-8 items-center rounded-e-md bg-slate-800 pe-2 shadow-xs'>
+                            <div className='h-2 w-3/4 rounded-e-lg bg-slate-400' />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <span className='block w-full p-2 text-center font-normal'>
+                      System
                     </span>
                   </FormLabel>
                 </FormItem>
