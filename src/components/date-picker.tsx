@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,7 +9,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 
-type DatePickerProps = {
+type DatePickerProps = Omit<React.ComponentProps<typeof Button>, 'onSelect'> & {
   selected: Date | undefined
   onSelect: (date: Date | undefined) => void
   placeholder?: string
@@ -18,14 +19,18 @@ export function DatePicker({
   selected,
   onSelect,
   placeholder = 'Pick a date',
+  ...props
 }: DatePickerProps) {
+  const [open, setOpen] = useState(false)
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant='outline'
           data-empty={!selected}
           className='w-60 justify-start text-start font-normal data-[empty=true]:text-muted-foreground'
+          {...props}
         >
           {selected ? (
             format(selected, 'MMM d, yyyy')
@@ -40,7 +45,11 @@ export function DatePicker({
           mode='single'
           captionLayout='dropdown'
           selected={selected}
-          onSelect={onSelect}
+          defaultMonth={selected}
+          onSelect={(date) => {
+            onSelect(date)
+            setOpen(false)
+          }}
           disabled={(date: Date) =>
             date > new Date() || date < new Date('1900-01-01')
           }
