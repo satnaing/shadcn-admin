@@ -1,7 +1,7 @@
 {
   "name": "shadcn-admin",
   "private": false,
-  "version": "2.2.1",
+  "version": "2.3.0",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "scripts": {

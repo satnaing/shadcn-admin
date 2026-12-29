@@ -1,3 +1,56 @@
+## v2.3.0 (2026-12-29)
+
+### Feat
+
+- **tests**: setup Vitest for unit/integration testing
+
+### Fix
+
+- **checkbox**: restore square corners (#361)
+- **date-picker**: close on select and open at the selected month (#360)
+- **layout**: point the skip link at the main content (#359)
+- **settings**: keep the last control clear of the bottom fade (#358)
+- **theme**: keep theme-color in sync with the resolved theme (#357)
+- **dashboard**: use horizontal orientation for tabs (#356)
+- **sidebar**: expose responsive state and restore mobile keyboard focus (#323)
+- **theme**: use resolvedTheme for the theme-color meta tag
+- **deps**: add react-is as a direct dependency for recharts (#322)
+- **chats**: use display name initials for avatar fallback (#299)
+- **ci**: add playwright dependency and test:browser:install script
+- **errors**: align 204 copy and validate axios error titles
+- **password-input**: improve accessibility
+- **auth**: update validation messages in forgot password form
+- **sign-in**: add sign-up links and update layout/validations
+- **confirm-dialog**: allow form submission on confirmation (#288)
+- reset delete confirm values after success (#268)
+- **style**: update task table column width styling (#267)
+- set YAxis direction to `ltr` in overview component (#250)
+
+### Refactor
+
+- **icons**: replace Radix icons with Lucide (#355)
+- **clerk**: remove Clerk auth integration (#331)
+- replace classNames with suggested Tailwind canonical classes
+- sort tailwind classes in calendar and users-columns
+- **showSubmittedData**: remove unused comment
+- **tailwind**: apply canonical logical inset utilities (#295)
+- **search**: update props type and enhance a11y (#294)
+- simplify header layout alignment (#293)
+- update formatting
+- **users-invite-dialog**: clear mocks before each test
+- **test-utils**: extract createTableMock for multi-delete dialog tests
+- **tests**: use all() for multiple close buttons in TasksImportDialog
+- **tests**: update fillRequiredProfileFields to accept string
+- **tests**: use expect.element for DOM assertions
+- **test**: add timer cleanup in SignUpForm test
+- **config-drawer.test**: seed theme cookie before system theme integration test
+- **test**: drop embedded expect from applyLastSearchFn
+- **test**: add clearCookies helper and refactor cookie tests
+
+### Perf
+
+- fix double-render cycle in useIsMobile hook (#274)
+
 ## v2.2.1 (2025-11-06)
 
 ### Fix
