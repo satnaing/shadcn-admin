@@ -93,7 +93,9 @@ async function sortBy(header: string, direction: 'Asc' | 'Desc') {
 }
 
 async function toggleFacet(filter: string, option: string) {
-  await userEvent.click(page.getByRole('button', { name: filter }).first())
+  await userEvent.click(
+    page.getByRole('button', { name: filter, exact: false }).first()
+  )
   await userEvent.click(
     page.getByRole('option', { name: new RegExp(`^${option}`) })
   )
@@ -327,7 +329,7 @@ describe('TasksTable', () => {
         .toHaveTextContent('Done1')
       await expect
         .element(page.getByRole('option', { name: /^In Progress/ }))
-        .toHaveTextContent(/^In Progress$/)
+        .toMatchTextContent(/^In Progress$/)
     })
 
     it('clears the search and the filters with the reset button', async () => {

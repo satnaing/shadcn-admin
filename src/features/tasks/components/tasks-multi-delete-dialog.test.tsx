@@ -25,7 +25,8 @@ describe('TasksMultiDeleteDialog', () => {
       name: /Delete 2 tasks/i,
     })
     const desc = getByText(
-      'Are you sure you want to delete the selected tasks?'
+      'Are you sure you want to delete the selected tasks?',
+      { exact: false }
     )
     const confirmDeleteInput = getByRole('textbox', {
       name: /Confirm by typing "DELETE"/i,

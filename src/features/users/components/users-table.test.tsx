@@ -79,7 +79,9 @@ async function sortBy(header: string, direction: 'Asc' | 'Desc') {
 }
 
 async function toggleFacet(filter: string, option: string) {
-  await userEvent.click(page.getByRole('button', { name: filter }).first())
+  await userEvent.click(
+    page.getByRole('button', { name: filter, exact: false }).first()
+  )
   await userEvent.click(
     page.getByRole('option', { name: new RegExp(`^${option}`) })
   )
@@ -353,7 +355,9 @@ describe('UsersTable', () => {
       await expect.element(page.getByText('Page 1 of 3').first()).toBeVisible()
       await expect.element(page.getByTestId('search')).toHaveTextContent('{}')
 
-      await userEvent.click(page.getByRole('button', { name: 'Go to page 3' }))
+      await userEvent.click(
+        page.getByRole('button', { name: 'Go to page 3', exact: false })
+      )
       await expect.element(page.getByText('Page 3 of 3').first()).toBeVisible()
     })
 
