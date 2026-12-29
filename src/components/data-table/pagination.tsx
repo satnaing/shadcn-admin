@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { type ReactTable, type RowData } from '@tanstack/react-table'
 import {
   ChevronLeft,
@@ -29,6 +30,7 @@ export function DataTablePagination<TData extends RowData>({
   const currentPage = pageIndex + 1
   const totalPages = table.getPageCount()
   const pageNumbers = getPageNumbers(currentPage, totalPages)
+  const rowsPerPageId = useId()
 
   return (
     <div
@@ -50,7 +52,10 @@ export function DataTablePagination<TData extends RowData>({
               table.setPageSize(Number(value))
             }}
           >
-            <SelectTrigger className='h-8 w-17.5'>
+            <SelectTrigger
+              className='h-8 w-17.5'
+              aria-labelledby={rowsPerPageId}
+            >
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side='top'>
@@ -61,7 +66,9 @@ export function DataTablePagination<TData extends RowData>({
               ))}
             </SelectContent>
           </Select>
-          <p className='hidden text-sm font-medium sm:block'>Rows per page</p>
+          <p id={rowsPerPageId} className='hidden text-sm font-medium sm:block'>
+            Rows per page
+          </p>
         </div>
       </div>
 
