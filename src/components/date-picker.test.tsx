@@ -80,6 +80,54 @@ describe('DatePicker', () => {
       .toBeVisible()
   })
 
+  it('reopens at the month of a picked date, even after browsing away', async () => {
+    const screen = await render(<TestDatePicker />)
+
+    await userEvent.click(screen.getByRole('button', { name: /pick a date/i }))
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: /year/i }),
+      '2000'
+    )
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: /month/i }),
+      'Jan'
+    )
+    const january = screen.getByRole('grid', { name: 'January 2000' })
+    await userEvent.click(january.getByRole('button', { name: /January 5th/ }))
+    await expect.element(january).not.toBeInTheDocument()
+
+    const trigger = screen.getByRole('button', { name: 'Jan 5, 2000' })
+    await userEvent.click(trigger)
+    await expect
+      .element(screen.getByRole('grid', { name: 'January 2000' }))
+      .toBeVisible()
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: /month/i }),
+      'Mar'
+    )
+    await expect
+      .element(screen.getByRole('grid', { name: 'March 2000' }))
+      .toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(screen.getByRole('grid')).not.toBeInTheDocument()
+
+    await userEvent.click(trigger)
+    await expect
+      .element(screen.getByRole('grid', { name: 'January 2000' }))
+      .toBeVisible()
+  })
+
+  it('keeps its own classes when given a className', async () => {
+    const screen = await render(
+      <DatePicker selected={undefined} onSelect={() => {}} className='w-full' />
+    )
+
+    await expect
+      .element(screen.getByRole('button', { name: /pick a date/i }))
+      .toHaveClass('w-full', 'justify-start', 'font-normal')
+  })
+
   it('closes on Escape without picking a date', async () => {
     const screen = await render(<TestDatePicker />)
     const trigger = screen.getByRole('button', { name: /pick a date/i })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -19,6 +20,7 @@ export function DatePicker({
   selected,
   onSelect,
   placeholder = 'Pick a date',
+  className,
   ...props
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
@@ -28,9 +30,12 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant='outline'
-          data-empty={!selected}
-          className='w-60 justify-start text-start font-normal data-[empty=true]:text-muted-foreground'
           {...props}
+          data-empty={!selected}
+          className={cn(
+            'w-60 justify-start text-start font-normal data-[empty=true]:text-muted-foreground',
+            className
+          )}
         >
           {selected ? (
             format(selected, 'MMM d, yyyy')

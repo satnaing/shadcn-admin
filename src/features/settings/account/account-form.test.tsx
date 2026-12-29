@@ -16,6 +16,7 @@ describe('AccountForm', () => {
 
     const message = screen.getByText('Please select your date of birth.')
     await expect.element(message).toBeVisible()
+    expect(message.element().id).not.toBe('')
     await expect.element(dobButton).toHaveAttribute('aria-invalid', 'true')
     await expect
       .element(dobButton)
