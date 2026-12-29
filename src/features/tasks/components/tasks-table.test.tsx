@@ -408,6 +408,24 @@ describe('TasksTable', () => {
       )
       await expect.element(page.getByText('Page 1 of 2').first()).toBeVisible()
     })
+
+    it('keeps the page when the URL goes back to a paged search', async () => {
+      router.setSearch({ page: 2 })
+      await renderTable(buildTasks(25))
+
+      await userEvent.fill(
+        page.getByPlaceholder('Filter by title or ID...'),
+        'task 1'
+      )
+      await expect.element(page.getByText('Page 1 of 2').first()).toBeVisible()
+
+      router.setSearch({ page: 2 })
+      await expect.element(page.getByText('Page 2 of 3').first()).toBeVisible()
+      await expect
+        .element(page.getByPlaceholder('Filter by title or ID...'))
+        .toHaveValue('')
+      expect(router.getSearch()).toEqual({ page: 2 })
+    })
   })
 
   describe('row selection', () => {
