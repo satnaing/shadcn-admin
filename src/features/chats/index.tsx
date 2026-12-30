@@ -39,15 +39,19 @@ export function Chats() {
   const [createConversationDialogOpened, setCreateConversationDialog] =
     useState(false)
   const backButtonRef = useRef<HTMLButtonElement>(null)
-  const openedFromRef = useRef<HTMLButtonElement | null>(null)
+  const listButtonsRef = useRef(new Map<ChatUser['id'], HTMLButtonElement>())
+  const openedIdRef = useRef<ChatUser['id'] | null>(null)
 
   // On mobile the conversation replaces the list, so focus follows it both ways.
   useEffect(() => {
     if (mobileSelectedUser) {
       const backButton = backButtonRef.current
-      if (backButton?.checkVisibility()) backButton.focus()
-    } else {
-      openedFromRef.current?.focus()
+      // Shown only on mobile; getClientRects is empty while it's display: none.
+      if (backButton && backButton.getClientRects().length > 0) {
+        backButton.focus()
+      }
+    } else if (openedIdRef.current !== null) {
+      listButtonsRef.current.get(openedIdRef.current)?.focus()
     }
   }, [mobileSelectedUser])
 
@@ -141,14 +145,21 @@ export function Chats() {
                 return (
                   <Fragment key={id}>
                     <button
+                      ref={(el) => {
+                        if (!el) return
+                        listButtonsRef.current.set(id, el)
+                        return () => {
+                          listButtonsRef.current.delete(id)
+                        }
+                      }}
                       type='button'
                       className={cn(
                         'group hover:bg-accent hover:text-accent-foreground',
                         `flex w-full rounded-md px-2 py-2 text-start text-sm`,
                         selectedUser?.id === id && 'sm:bg-muted'
                       )}
-                      onClick={(e) => {
-                        openedFromRef.current = e.currentTarget
+                      onClick={() => {
+                        openedIdRef.current = id
                         setSelectedUser(chatUsr)
                         setMobileSelectedUser(chatUsr)
                       }}

@@ -45,6 +45,43 @@ describe('Chats focus order', () => {
     expect(document.activeElement).toBe(alexButton)
   })
 
+  it('returns focus to the list button after the list re-renders it', async () => {
+    await page.viewport(1280, 900)
+    const screen = await render(<Chats />)
+    const search = screen.getByPlaceholder('Search chat...')
+
+    await userEvent.click(screen.getByRole('button', { name: /Alex John/ }))
+    await userEvent.fill(search, 'Taylor')
+    await userEvent.clear(search)
+    await page.viewport(375, 812)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Back to conversations' })
+    )
+
+    await expect
+      .element(screen.getByRole('button', { name: /Alex John/ }))
+      .toHaveFocus()
+  })
+
+  it('opens a conversation in browsers without checkVisibility', async () => {
+    const checkVisibility = Element.prototype.checkVisibility
+    // Safari before 17.4 has no Element.checkVisibility.
+    // @ts-expect-error removing a built-in for the test
+    delete Element.prototype.checkVisibility
+    try {
+      await page.viewport(375, 812)
+      const screen = await render(<Chats />)
+
+      await userEvent.click(screen.getByRole('button', { name: /Alex John/ }))
+
+      await expect
+        .element(screen.getByRole('button', { name: 'Back to conversations' }))
+        .toHaveFocus()
+    } finally {
+      Element.prototype.checkVisibility = checkVisibility
+    }
+  })
+
   it('on desktop, keeps focus on the clicked conversation', async () => {
     await page.viewport(1280, 900)
     const screen = await render(<Chats />)
