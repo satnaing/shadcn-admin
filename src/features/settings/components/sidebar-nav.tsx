@@ -51,7 +51,7 @@ export function SidebarNav({ className, items, ...props }: SidebarNavProps) {
 
       <ScrollArea
         type='always'
-        className='hidden w-full min-w-40 bg-background px-1 py-2 md:block'
+        className='hidden w-full min-w-40 bg-background px-1 py-2 md:block [&>[data-orientation=vertical]]:hidden'
       >
         <nav
           className={cn(
