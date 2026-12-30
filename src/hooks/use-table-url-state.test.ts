@@ -342,6 +342,44 @@ describe('useTableUrlState', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('ensurePageInRange resets a page past 1 when the table has no pages', async () => {
+    const navigate = vi.fn() as Mock<NavigateFn>
+    const { result, act } = await renderHook(() =>
+      useTableUrlState({
+        search: { page: 999, username: 'zzzzzz' },
+        navigate,
+        pagination: { defaultPage: 1, defaultPageSize: 10 },
+      })
+    )
+
+    await act(() => {
+      result.current.ensurePageInRange(0)
+    })
+
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(lastNavigateOpts(navigate)?.replace).toBe(true)
+    expect(
+      applyLastSearchFn(navigate, { page: 999, username: 'zzzzzz' })
+    ).toMatchObject({ page: undefined, username: 'zzzzzz' })
+  })
+
+  it('ensurePageInRange leaves page 1 alone when the table has no pages', async () => {
+    const navigate = vi.fn() as Mock<NavigateFn>
+    const { result, act } = await renderHook(() =>
+      useTableUrlState({
+        search: { page: 1 },
+        navigate,
+        pagination: { defaultPage: 1, defaultPageSize: 10 },
+      })
+    )
+
+    await act(() => {
+      result.current.ensurePageInRange(0)
+    })
+
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('uses custom serialize and deserialize for column filters', async () => {
     const navigate = vi.fn() as Mock<NavigateFn>
     const { result, act } = await renderHook(() =>

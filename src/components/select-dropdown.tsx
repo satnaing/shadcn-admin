@@ -40,7 +40,7 @@ export function SelectDropdown({
           <SelectValue placeholder={placeholder ?? 'Select'} />
         </SelectTrigger>
       </FormControl>
-      <SelectContent>
+      <SelectContent position='popper' align='start'>
         {isPending ? (
           <SelectItem disabled value='loading' className='h-14'>
             <div className='flex items-center justify-center gap-2'>

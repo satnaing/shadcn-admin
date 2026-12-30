@@ -12,6 +12,7 @@ import { DataTableRowActions } from './data-table-row-actions'
 export const tasksColumns: ColumnDef<DataTableFeatures, Task>[] = [
   {
     id: 'select',
+    meta: { className: '[&:has([role=checkbox])]:pe-2' },
     header: ({ table }) => (
       <Checkbox
         checked={

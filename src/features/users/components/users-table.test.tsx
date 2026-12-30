@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 import { type NavigateFn } from '@/hooks/use-table-url-state'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { type User } from '../data/schema'
 import { UsersProvider } from './users-provider'
 import { UsersTable } from './users-table'
@@ -64,10 +65,12 @@ function Harness({
     setSearch((prev) => resolveSearch(prev, opts.search))
 
   return (
-    <UsersProvider>
-      <UsersTable data={data} search={search} navigate={navigate} />
-      <output data-testid='search'>{JSON.stringify(search)}</output>
-    </UsersProvider>
+    <TooltipProvider>
+      <UsersProvider>
+        <UsersTable data={data} search={search} navigate={navigate} />
+        <output data-testid='search'>{JSON.stringify(search)}</output>
+      </UsersProvider>
+    </TooltipProvider>
   )
 }
 
@@ -94,12 +97,14 @@ function HistoryHarness({
     }))
 
   return (
-    <UsersProvider>
-      <UsersTable data={data} search={search} navigate={navigate} />
-      <button onClick={() => go(-1)}>History back</button>
-      <button onClick={() => go(1)}>History forward</button>
-      <output data-testid='search'>{JSON.stringify(search)}</output>
-    </UsersProvider>
+    <TooltipProvider>
+      <UsersProvider>
+        <UsersTable data={data} search={search} navigate={navigate} />
+        <button onClick={() => go(-1)}>History back</button>
+        <button onClick={() => go(1)}>History forward</button>
+        <output data-testid='search'>{JSON.stringify(search)}</output>
+      </UsersProvider>
+    </TooltipProvider>
   )
 }
 
