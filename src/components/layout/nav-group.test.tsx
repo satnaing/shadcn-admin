@@ -89,6 +89,32 @@ describe('NavGroup active item', () => {
       .toHaveAttribute('data-active', 'false')
   })
 
+  it('does not mark the open group trigger active', async () => {
+    await page.viewport(1440, 900)
+    const screen = await renderNav('/settings/account')
+
+    const trigger = screen.getByRole('button', { name: 'Settings' })
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'true')
+    await expect.element(trigger).toHaveAttribute('data-active', 'false')
+  })
+
+  it('marks the group trigger active only while the group is closed', async () => {
+    await page.viewport(1440, 900)
+    const screen = await renderNav('/settings/account')
+    const trigger = screen.getByRole('button', { name: 'Settings' })
+
+    await trigger.click()
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect.element(trigger).toHaveAttribute('data-active', 'true')
+
+    await trigger.click()
+    await expect.element(trigger).toHaveAttribute('aria-expanded', 'true')
+    await expect.element(trigger).toHaveAttribute('data-active', 'false')
+    await expect
+      .element(screen.getByRole('link', { name: 'Account' }))
+      .toHaveAttribute('data-active', 'true')
+  })
+
   it.each(['/settings/account?x=1', '/settings/account#content'])(
     'marks the collapsed group active on %s',
     async (url) => {
