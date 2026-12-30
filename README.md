@@ -30,21 +30,21 @@ If you want to update components using the Shadcn CLI (e.g., `npx shadcn@latest 
 
 ### Modified Components
 
+- alert-dialog
+- dialog
 - scroll-area
+- sheet
 - sonner
 - separator
 - sidebar
 
 ### RTL Updated Components
 
-- alert-dialog
 - calendar
 - command
-- dialog
 - dropdown-menu
 - select
 - table
-- sheet
 - sidebar
 - switch
 
