@@ -82,7 +82,7 @@ function useUrlBackedState<T>(urlValue: T, toUrlKey: (value: T) => string) {
     const nextKey = toUrlKey(next)
     setValue(next)
     setSeen((s) =>
-      s.pending.length === 0 && s.urlKey === nextKey
+      (s.pending[s.pending.length - 1] ?? s.urlKey) === nextKey
         ? s
         : { ...s, pending: [...s.pending, nextKey] }
     )
@@ -197,6 +197,8 @@ export function useTableUrlState(
             typeof updater === 'function' ? updater(globalFilter) : updater
           const value = toGlobalFilterUrlKey(next)
           setGlobalFilter(next)
+          // Only spaces changed: the URL and the rows stay, so does the page
+          if (value === toGlobalFilterUrlKey(globalFilter)) return
           navigate({
             // Typing replaces the history entry, so one Back leaves the search
             replace: toGlobalFilterUrlKey(globalFilter) !== '',
@@ -228,19 +230,26 @@ export function useTableUrlState(
         JSON.stringify(filterUrlValue(cfg, next)) !==
         JSON.stringify(filterUrlValue(cfg, columnFilters))
     )
-    const replace =
-      changed.length > 0 &&
-      changed.every(
-        (cfg) =>
-          cfg.type === 'string' &&
-          filterUrlValue(cfg, columnFilters) !== undefined
-      )
+    if (changed.length === 0) return
+    const replace = changed.every(
+      (cfg) =>
+        cfg.type === 'string' &&
+        filterUrlValue(cfg, columnFilters) !== undefined
+    )
+    // A text filter that only gained or lost spaces matches the same rows
+    const trimmed = (cfg: ColumnFilterConfig, filters: ColumnFiltersState) =>
+      String(filterUrlValue(cfg, filters) ?? '').trim()
+    const resetPage = changed.some(
+      (cfg) =>
+        cfg.type !== 'string' ||
+        trimmed(cfg, next) !== trimmed(cfg, columnFilters)
+    )
 
     navigate({
       replace,
       search: (prev) => ({
         ...(prev as SearchRecord),
-        [pageKey]: undefined,
+        ...(resetPage ? { [pageKey]: undefined } : {}),
         ...patch,
       }),
     })

@@ -374,6 +374,110 @@ describe('useTableUrlState', () => {
     })
   })
 
+  describe('when the search only gains spaces', () => {
+    async function renderOnPage3(search: Record<string, unknown>) {
+      const navigate = vi.fn() as Mock<NavigateFn>
+      const hook = await renderHook(() =>
+        useTableUrlState({
+          search,
+          navigate,
+          pagination: { defaultPage: 1, defaultPageSize: 10 },
+          globalFilter: { enabled: true, key: 'filter' },
+          columnFilters: [
+            { columnId: 'username', searchKey: 'username', type: 'string' },
+            { columnId: 'status', searchKey: 'status', type: 'array' },
+          ],
+        })
+      )
+      return { navigate, ...hook }
+    }
+
+    it('keeps the page for a lone space in the global search', async () => {
+      const { result, act, navigate } = await renderOnPage3({ page: 3 })
+
+      await act(() => result.current.onGlobalFilterChange?.(' '))
+
+      expect(result.current.globalFilter).toBe(' ')
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('keeps the page for a trailing space in the global search', async () => {
+      const { result, act, navigate } = await renderOnPage3({
+        page: 3,
+        filter: 'task',
+      })
+
+      await act(() => result.current.onGlobalFilterChange?.('task '))
+
+      expect(result.current.globalFilter).toBe('task ')
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('keeps the page for a lone space in a text column filter', async () => {
+      const { result, act, navigate } = await renderOnPage3({ page: 3 })
+
+      await act(() =>
+        result.current.onColumnFiltersChange([{ id: 'username', value: ' ' }])
+      )
+
+      expect(result.current.columnFilters).toEqual([
+        { id: 'username', value: ' ' },
+      ])
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('writes a trailing space in a text column filter and keeps the page', async () => {
+      const prev = { page: 3, username: 'ci' }
+      const { result, act, navigate } = await renderOnPage3(prev)
+
+      await act(() =>
+        result.current.onColumnFiltersChange([{ id: 'username', value: 'ci ' }])
+      )
+
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(lastNavigateOpts(navigate)?.replace).toBe(true)
+      expect(applyLastSearchFn(navigate, prev)).toEqual({
+        page: 3,
+        username: 'ci ',
+        status: undefined,
+      })
+    })
+
+    it('still clears the page when the text changes beyond spaces', async () => {
+      const prev = { page: 3, username: 'ci' }
+      const { result, act, navigate } = await renderOnPage3(prev)
+
+      await act(() =>
+        result.current.onColumnFiltersChange([
+          { id: 'username', value: 'ci a' },
+        ])
+      )
+
+      expect(applyLastSearchFn(navigate, prev)).toMatchObject({
+        page: undefined,
+        username: 'ci a',
+      })
+    })
+
+    it('still clears the page when a facet changes with a text filter', async () => {
+      const prev = { page: 3, username: 'ci' }
+      const { result, act, navigate } = await renderOnPage3(prev)
+
+      await act(() =>
+        result.current.onColumnFiltersChange([
+          { id: 'username', value: 'ci ' },
+          { id: 'status', value: ['active'] },
+        ])
+      )
+
+      expect(applyLastSearchFn(navigate, prev)).toEqual({
+        page: undefined,
+        username: 'ci ',
+        status: ['active'],
+      })
+    })
+  })
+
   describe('when the URL changes from outside (Back, Forward, a link)', () => {
     const columnFilters = [
       { columnId: 'username', searchKey: 'username', type: 'string' as const },
@@ -522,6 +626,20 @@ describe('useTableUrlState', () => {
         result.current.onColumnFiltersChange([{ id: 'username', value: 'an' }])
       )
       expect(lastNavigateOpts(navigate)?.replace).toBe(true)
+    })
+
+    it('syncs the box from the URL after a space typed before the URL caught up', async () => {
+      const { result, act, rerender } = await renderTyping()
+
+      await act(() => result.current.onGlobalFilterChange?.('a'))
+      await act(() => result.current.onGlobalFilterChange?.('a '))
+      await rerender({ filter: 'a' })
+      expect(result.current.globalFilter).toBe('a ')
+
+      await rerender({ filter: 'b' })
+      expect(result.current.globalFilter).toBe('b')
+      await rerender({ filter: 'a' })
+      expect(result.current.globalFilter).toBe('a')
     })
 
     it('keeps pushing history for facet changes', async () => {
