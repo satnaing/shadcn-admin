@@ -333,6 +333,9 @@ importers:
       typescript-eslint:
         specifier: ^8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.6.1))(typescript@6.0.3)
+      vibegarden:
+        specifier: ^0.6.20
+        version: 0.6.20
       vite:
         specifier: ^8.1.7
         version: 8.1.7(@types/node@24.19.5)(jiti@2.6.1)(tsx@4.20.3)(yaml@2.8.3)
@@ -3419,6 +3422,11 @@ packages:
     resolution: {integrity: sha512-Pp6GSwGP/NrPIrxVFAIkOQeyw8lFenOHijQWkUTrDvrF4ALqylP2C/KCkeS9dpUM3KvYRQhna5vt7IL95+ZQ9w==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  vibegarden@0.6.20:
+    resolution: {integrity: sha512-pKFlK1/zYx0fBiGlX35fDpcSZHXO6f6lGRH2e6RZAfNWjryokr8P3c8zanjyzCcTKcL/dCgAt64qRdwJePC97Q==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   victory-vendor@37.3.6:
     resolution: {integrity: sha512-SbPDPdDBYp+5MJHhBCAyI7wKM3d5ivekigc2Dk2s7pgbZ9wIgIBYGVw4zGHBml/qTFbexrofXW6Gu4noGxrOwQ==}
@@ -6519,6 +6527,10 @@ snapshots:
   use-sync-external-store@1.6.0(react@19.2.5):
     dependencies:
       react: 19.2.5
+
+  vibegarden@0.6.20:
+    dependencies:
+      typescript: 6.0.3
 
   victory-vendor@37.3.6:
     dependencies:
