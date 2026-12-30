@@ -118,3 +118,34 @@ describe('Chats page semantics', () => {
       .toHaveAttribute('type', 'button')
   })
 })
+
+describe('New message focus after removing a picked person', () => {
+  it('moves focus to the next, then the previous remove button, then the search box', async () => {
+    const screen = await render(<Chats />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'New message' }))
+    for (const name of ['Alex John', 'Taylor Grande', 'John Doe']) {
+      await userEvent.click(
+        screen.getByRole('option', { name: new RegExp(name) })
+      )
+    }
+
+    const removeButton = (name: string) =>
+      screen.getByRole('button', { name: `Remove ${name}` })
+
+    removeButton('Taylor Grande').element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(removeButton('Taylor Grande')).not.toBeInTheDocument()
+    await expect.element(removeButton('John Doe')).toHaveFocus()
+
+    await userEvent.keyboard('{Enter}')
+    await expect.element(removeButton('John Doe')).not.toBeInTheDocument()
+    await expect.element(removeButton('Alex John')).toHaveFocus()
+
+    await userEvent.keyboard('{Enter}')
+    await expect.element(removeButton('Alex John')).not.toBeInTheDocument()
+    await expect
+      .element(screen.getByPlaceholder('Search people...'))
+      .toHaveFocus()
+  })
+})

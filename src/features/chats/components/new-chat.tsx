@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { flushSync } from 'react-dom'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,8 @@ type NewChatProps = {
 }
 export function NewChat({ users, onOpenChange, open }: NewChatProps) {
   const [selectedUsers, setSelectedUsers] = useState<User[]>([])
+  const removeButtonRefs = useRef(new Map<string, HTMLButtonElement>())
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const handleSelectUser = (user: User) => {
     if (!selectedUsers.find((u) => u.id === user.id)) {
@@ -39,6 +42,15 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
 
   const handleRemoveUser = (userId: string) => {
     setSelectedUsers(selectedUsers.filter((user) => user.id !== userId))
+  }
+
+  // The removed button unmounts, so move focus before the dialog's focus trap sends it to the dialog itself.
+  const handleRemoveBadge = (userId: string) => {
+    const index = selectedUsers.findIndex((user) => user.id === userId)
+    const next = selectedUsers[index + 1] ?? selectedUsers[index - 1]
+    flushSync(() => handleRemoveUser(userId))
+    if (next) removeButtonRefs.current.get(next.id)?.focus()
+    else searchInputRef.current?.focus()
   }
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -63,8 +75,12 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
                 {user.fullName}
                 <button
                   type='button'
+                  ref={(el) => {
+                    if (el) removeButtonRefs.current.set(user.id, el)
+                    else removeButtonRefs.current.delete(user.id)
+                  }}
                   className='ms-1 rounded-full ring-offset-background outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2'
-                  onClick={() => handleRemoveUser(user.id)}
+                  onClick={() => handleRemoveBadge(user.id)}
                 >
                   <X className='h-3 w-3 text-muted-foreground hover:text-foreground' />
                   <span className='sr-only'>Remove {user.fullName}</span>
@@ -74,6 +90,7 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
           </div>
           <Command className='rounded-lg border'>
             <CommandInput
+              ref={searchInputRef}
               placeholder='Search people...'
               className='text-foreground'
             />
