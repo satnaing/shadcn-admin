@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Fragment } from 'react/jsx-runtime'
 import { format } from 'date-fns'
 import {
@@ -38,6 +38,22 @@ export function Chats() {
   )
   const [createConversationDialogOpened, setCreateConversationDialog] =
     useState(false)
+  const backButtonRef = useRef<HTMLButtonElement>(null)
+  const listButtonsRef = useRef(new Map<ChatUser['id'], HTMLButtonElement>())
+  const openedIdRef = useRef<ChatUser['id'] | null>(null)
+
+  // On mobile the conversation replaces the list, so focus follows it both ways.
+  useEffect(() => {
+    if (mobileSelectedUser) {
+      const backButton = backButtonRef.current
+      // Shown only on mobile; getClientRects is empty while it's display: none.
+      if (backButton && backButton.getClientRects().length > 0) {
+        backButton.focus()
+      }
+    } else if (openedIdRef.current !== null) {
+      listButtonsRef.current.get(openedIdRef.current)?.focus()
+    }
+  }, [mobileSelectedUser])
 
   // Filtered data based on the search query
   const filteredChatList = conversations.filter(({ fullName }) =>
@@ -73,10 +89,15 @@ export function Chats() {
         <ProfileDropdown />
       </Header>
 
-      <Main fixed>
+      <Main fixed className='relative'>
         <section className='flex h-full gap-6'>
           {/* Left Side */}
-          <div className='flex w-full flex-col gap-2 sm:w-56 lg:w-72 2xl:w-80'>
+          <div
+            className={cn(
+              'flex w-full flex-col gap-2 sm:w-56 lg:w-72 2xl:w-80',
+              mobileSelectedUser && 'hidden sm:flex'
+            )}
+          >
             <div className='sticky top-0 z-10 -mx-4 bg-background px-4 pb-3 shadow-md sm:static sm:z-auto sm:mx-0 sm:p-0 sm:shadow-none'>
               <div className='flex items-center justify-between py-2'>
                 <div className='flex gap-2'>
@@ -124,6 +145,13 @@ export function Chats() {
                 return (
                   <Fragment key={id}>
                     <button
+                      ref={(el) => {
+                        if (!el) return
+                        listButtonsRef.current.set(id, el)
+                        return () => {
+                          listButtonsRef.current.delete(id)
+                        }
+                      }}
                       type='button'
                       className={cn(
                         'group hover:bg-accent hover:text-accent-foreground',
@@ -131,6 +159,7 @@ export function Chats() {
                         selectedUser?.id === id && 'sm:bg-muted'
                       )}
                       onClick={() => {
+                        openedIdRef.current = id
                         setSelectedUser(chatUsr)
                         setMobileSelectedUser(chatUsr)
                       }}
@@ -172,6 +201,7 @@ export function Chats() {
                 {/* Left */}
                 <div className='flex gap-3'>
                   <Button
+                    ref={backButtonRef}
                     size='icon'
                     variant='ghost'
                     className='-ms-2 h-full sm:hidden'
@@ -266,7 +296,10 @@ export function Chats() {
                     </div>
                   </div>
                 </div>
-                <form className='flex w-full flex-none gap-2'>
+                <form
+                  className='flex w-full flex-none gap-2'
+                  onSubmit={(e) => e.preventDefault()}
+                >
                   <div className='flex flex-1 items-center gap-2 rounded-md border border-input bg-card px-2 py-1 focus-within:ring-1 focus-within:ring-ring focus-within:outline-hidden lg:gap-4'>
                     <div className='space-x-1'>
                       <Button
@@ -312,6 +345,7 @@ export function Chats() {
                       />
                     </label>
                     <Button
+                      type='submit'
                       variant='ghost'
                       size='icon'
                       className='hidden sm:inline-flex'
@@ -320,7 +354,7 @@ export function Chats() {
                       <span className='sr-only'>Send message</span>
                     </Button>
                   </div>
-                  <Button className='h-full sm:hidden'>
+                  <Button type='submit' className='h-full sm:hidden'>
                     <Send size={18} /> Send
                   </Button>
                 </form>
@@ -337,7 +371,7 @@ export function Chats() {
                   <MessagesSquare className='size-8' />
                 </div>
                 <div className='space-y-2 text-center'>
-                  <h1 className='text-xl font-semibold'>Your messages</h1>
+                  <h2 className='text-xl font-semibold'>Your messages</h2>
                   <p className='text-sm text-muted-foreground'>
                     Send a message to start a chat.
                   </p>
