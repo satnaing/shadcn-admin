@@ -253,3 +253,157 @@ describe('SheetContent focus return', () => {
       .toHaveFocus()
   })
 })
+
+function VanishingOpener({
+  withMain = true,
+  onCloseAutoFocus,
+}: {
+  withMain?: boolean
+  onCloseAutoFocus?: (event: Event) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [route, setRoute] = useState<'home' | 'tasks'>('home')
+  return (
+    <>
+      {route === 'home' && (
+        <button type='button' onClick={() => setOpen(true)}>
+          Open
+        </button>
+      )}
+      <button type='button'>Elsewhere</button>
+      {withMain && <main id='content' tabIndex={-1} />}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Description</DialogDescription>
+          <button
+            type='button'
+            onClick={() => {
+              setOpen(false)
+              setRoute('tasks')
+            }}
+          >
+            Go
+          </button>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+describe('DialogContent focus when the opener is gone', () => {
+  it('focuses #content', async () => {
+    await render(<VanishingOpener />)
+    await openWithKeyboard('Open')
+    await userEvent.click(page.getByRole('button', { name: 'Go' }))
+    await closed()
+    await expect.element(page.getByRole('main')).toHaveFocus()
+  })
+
+  it('leaves focus to Radix when there is no #content', async () => {
+    await render(<VanishingOpener withMain={false} />)
+    await openWithKeyboard('Open')
+    await userEvent.click(page.getByRole('button', { name: 'Go' }))
+    await closed()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it("lets the caller's onCloseAutoFocus preventDefault win", async () => {
+    await render(
+      <VanishingOpener
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          page.getByRole('button', { name: 'Elsewhere' }).element().focus()
+        }}
+      />
+    )
+    await openWithKeyboard('Open')
+    await userEvent.click(page.getByRole('button', { name: 'Go' }))
+    await closed()
+    await expect
+      .element(page.getByRole('button', { name: 'Elsewhere' }))
+      .toHaveFocus()
+  })
+})
+
+describe('SheetContent focus when the opener is gone', () => {
+  it('focuses #content', async () => {
+    function VanishingSheetOpener() {
+      const [open, setOpen] = useState(false)
+      const [route, setRoute] = useState<'home' | 'tasks'>('home')
+      return (
+        <>
+          {route === 'home' && (
+            <button type='button' onClick={() => setOpen(true)}>
+              Toggle
+            </button>
+          )}
+          <main id='content' tabIndex={-1} />
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent>
+              <SheetTitle>Title</SheetTitle>
+              <SheetDescription>Description</SheetDescription>
+              <a
+                href='#tasks'
+                onClick={(event) => {
+                  event.preventDefault()
+                  setOpen(false)
+                  setRoute('tasks')
+                }}
+              >
+                Tasks
+              </a>
+            </SheetContent>
+          </Sheet>
+        </>
+      )
+    }
+    await render(<VanishingSheetOpener />)
+    await openWithKeyboard('Toggle')
+    page.getByRole('link', { name: 'Tasks' }).element().focus()
+    await userEvent.keyboard('{Enter}')
+    await closed()
+    await expect.element(page.getByRole('main')).toHaveFocus()
+  })
+})
+
+describe('DialogContent focus when nothing was focused on open', () => {
+  it('focuses #content', async () => {
+    await render(
+      <>
+        <main id='content' tabIndex={-1} />
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogTitle>Title</DialogTitle>
+            <DialogDescription>Description</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      </>
+    )
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await closed()
+    await expect.element(page.getByRole('main')).toHaveFocus()
+  })
+
+  it('still returns focus to a DialogTrigger', async () => {
+    await render(
+      <>
+        <main id='content' tabIndex={-1} />
+        <Dialog defaultOpen>
+          <DialogTrigger>Trigger</DialogTrigger>
+          <DialogContent>
+            <DialogTitle>Title</DialogTitle>
+            <DialogDescription>Description</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      </>
+    )
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await closed()
+    await expect
+      .element(page.getByRole('button', { name: 'Trigger' }))
+      .toHaveFocus()
+  })
+})
