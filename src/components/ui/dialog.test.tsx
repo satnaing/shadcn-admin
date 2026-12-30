@@ -163,6 +163,37 @@ describe('DialogContent focus return', () => {
   })
 })
 
+describe('DialogContent focus return from a custom menu', () => {
+  it('returns focus to the opener in a menu labelled by its own heading', async () => {
+    function OwnLabelMenu() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <div role='menu' aria-labelledby='own-label'>
+            <h2 id='own-label'>Actions</h2>
+            <button type='button' onClick={() => setOpen(true)}>
+              Rename
+            </button>
+          </div>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogTitle>Title</DialogTitle>
+              <DialogDescription>Description</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </>
+      )
+    }
+    await render(<OwnLabelMenu />)
+    await openWithKeyboard('Rename')
+    await userEvent.keyboard('{Escape}')
+    await closed()
+    await expect
+      .element(page.getByRole('button', { name: 'Rename' }))
+      .toHaveFocus()
+  })
+})
+
 describe('AlertDialogContent focus return', () => {
   it('returns focus to the opener, even with an autoFocus field', async () => {
     function StateAlertDialog() {

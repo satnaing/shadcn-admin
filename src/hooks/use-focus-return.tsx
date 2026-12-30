@@ -6,10 +6,15 @@ function getOpener() {
   let opener = document.activeElement
   // A menu item is gone once its menu closes, so use the menu's own trigger.
   let menu = opener?.closest('[role="menu"]')
-  while (menu) {
+  const seen = new Set<Element>()
+  while (menu && !seen.has(menu)) {
+    seen.add(menu)
     const triggerId = menu.getAttribute('aria-labelledby')
-    opener = triggerId ? document.getElementById(triggerId) : null
-    menu = opener?.closest('[role="menu"]')
+    const trigger = triggerId ? document.getElementById(triggerId) : null
+    // A menu labelled from inside itself has no outside trigger to return to.
+    if (!trigger || menu.contains(trigger)) break
+    opener = trigger
+    menu = trigger.closest('[role="menu"]')
   }
   return opener instanceof HTMLElement && opener !== document.body
     ? opener
