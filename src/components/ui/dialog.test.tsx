@@ -407,3 +407,67 @@ describe('DialogContent focus when nothing was focused on open', () => {
       .toHaveFocus()
   })
 })
+
+function VanishingSheet({
+  withMain = true,
+  onCloseAutoFocus,
+}: {
+  withMain?: boolean
+  onCloseAutoFocus?: (event: Event) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [route, setRoute] = useState<'home' | 'tasks'>('home')
+  return (
+    <>
+      {route === 'home' && (
+        <button type='button' onClick={() => setOpen(true)}>
+          Toggle
+        </button>
+      )}
+      <button type='button'>Elsewhere</button>
+      {withMain && <main id='content' tabIndex={-1} />}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent onCloseAutoFocus={onCloseAutoFocus}>
+          <SheetTitle>Title</SheetTitle>
+          <SheetDescription>Description</SheetDescription>
+          <button
+            type='button'
+            onClick={() => {
+              setOpen(false)
+              setRoute('tasks')
+            }}
+          >
+            Go
+          </button>
+        </SheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+describe('SheetContent focus when the opener is gone, other cases', () => {
+  it('leaves focus to Radix when there is no #content', async () => {
+    await render(<VanishingSheet withMain={false} />)
+    await openWithKeyboard('Toggle')
+    await userEvent.click(page.getByRole('button', { name: 'Go' }))
+    await closed()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it("lets the caller's onCloseAutoFocus preventDefault win", async () => {
+    await render(
+      <VanishingSheet
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          page.getByRole('button', { name: 'Elsewhere' }).element().focus()
+        }}
+      />
+    )
+    await openWithKeyboard('Toggle')
+    await userEvent.click(page.getByRole('button', { name: 'Go' }))
+    await closed()
+    await expect
+      .element(page.getByRole('button', { name: 'Elsewhere' }))
+      .toHaveFocus()
+  })
+})
