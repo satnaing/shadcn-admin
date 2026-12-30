@@ -236,7 +236,8 @@ export function useTableUrlState(
         cfg.type === 'string' &&
         filterUrlValue(cfg, columnFilters) !== undefined
     )
-    // A text filter that only gained or lost spaces matches the same rows
+    // A text filter that only gained or lost spaces keeps the page: it matches
+    // the same rows when the column's filterFn trims (as `username`'s does)
     const trimmed = (cfg: ColumnFilterConfig, filters: ColumnFiltersState) =>
       String(filterUrlValue(cfg, filters) ?? '').trim()
     const resetPage = changed.some(
