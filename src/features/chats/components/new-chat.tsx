@@ -79,7 +79,7 @@ export function NewChat({ users, onOpenChange, open }: NewChatProps) {
                     if (el) removeButtonRefs.current.set(user.id, el)
                     else removeButtonRefs.current.delete(user.id)
                   }}
-                  className='ms-1 rounded-full ring-offset-background outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2'
+                  className='ms-1 rounded-full ring-offset-background outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
                   onClick={() => handleRemoveBadge(user.id)}
                 >
                   <X className='h-3 w-3 text-muted-foreground hover:text-foreground' />
