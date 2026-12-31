@@ -50,18 +50,24 @@ export function NotificationsForm() {
 
   return (
     <form onSubmit={form.handleSubmit((data) => showSubmittedData(data))}>
-      <FieldGroup>
+      <FieldGroup className='gap-8'>
         <Controller
           control={form.control}
           name='type'
           render={({ field, fieldState }) => (
             <FieldSet
               data-invalid={fieldState.invalid}
+              className='has-[>[data-slot=radio-group]]:gap-5'
               aria-describedby={
                 fieldState.invalid ? 'notifications-type-error' : undefined
               }
             >
-              <FieldLegend variant='label'>Notify me about...</FieldLegend>
+              <FieldLegend
+                variant='label'
+                className='data-[variant=label]:mb-5'
+              >
+                Notify me about...
+              </FieldLegend>
               <RadioGroup
                 onValueChange={field.onChange}
                 defaultValue={field.value}
@@ -150,9 +156,9 @@ export function NotificationsForm() {
                 <Field
                   orientation='horizontal'
                   data-invalid={fieldState.invalid}
-                  className='justify-between rounded-lg border p-4'
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
                 >
-                  <FieldContent>
+                  <FieldContent className='gap-0.5'>
                     <FieldLabel
                       htmlFor='notifications-communication-emails'
                       className='text-base'
@@ -180,9 +186,9 @@ export function NotificationsForm() {
                 <Field
                   orientation='horizontal'
                   data-invalid={fieldState.invalid}
-                  className='justify-between rounded-lg border p-4'
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
                 >
-                  <FieldContent>
+                  <FieldContent className='gap-0.5'>
                     <FieldLabel
                       htmlFor='notifications-marketing-emails'
                       className='text-base'
@@ -210,9 +216,9 @@ export function NotificationsForm() {
                 <Field
                   orientation='horizontal'
                   data-invalid={fieldState.invalid}
-                  className='justify-between rounded-lg border p-4'
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
                 >
-                  <FieldContent>
+                  <FieldContent className='gap-0.5'>
                     <FieldLabel
                       htmlFor='notifications-social-emails'
                       className='text-base'
@@ -240,9 +246,9 @@ export function NotificationsForm() {
                 <Field
                   orientation='horizontal'
                   data-invalid={fieldState.invalid}
-                  className='justify-between rounded-lg border p-4'
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
                 >
-                  <FieldContent>
+                  <FieldContent className='gap-0.5'>
                     <FieldLabel
                       htmlFor='notifications-security-emails'
                       className='text-base'
@@ -279,7 +285,7 @@ export function NotificationsForm() {
                 aria-invalid={fieldState.invalid}
                 aria-describedby='notifications-mobile-description'
               />
-              <FieldContent>
+              <FieldContent className='gap-1'>
                 <FieldLabel htmlFor='notifications-mobile'>
                   Use different settings for my mobile devices
                 </FieldLabel>

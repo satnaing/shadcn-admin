@@ -74,7 +74,7 @@ export function UsersInviteDialog({
           </DialogDescription>
         </DialogHeader>
         <form id='user-invite-form' onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldGroup>
+          <FieldGroup className='gap-4'>
             <Controller
               control={form.control}
               name='email'
@@ -106,20 +106,24 @@ export function UsersInviteDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor='user-invite-role'>Role</FieldLabel>
-                  <SelectDropdown
-                    id='user-invite-role'
-                    aria-invalid={fieldState.invalid}
-                    aria-describedby={
-                      fieldState.invalid ? 'user-invite-role-error' : undefined
-                    }
-                    defaultValue={field.value}
-                    onValueChange={field.onChange}
-                    placeholder='Select a role'
-                    items={roles.map(({ label, value }) => ({
-                      label,
-                      value,
-                    }))}
-                  />
+                  <div>
+                    <SelectDropdown
+                      id='user-invite-role'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'user-invite-role-error'
+                          : undefined
+                      }
+                      defaultValue={field.value}
+                      onValueChange={field.onChange}
+                      placeholder='Select a role'
+                      items={roles.map(({ label, value }) => ({
+                        label,
+                        value,
+                      }))}
+                    />
+                  </div>
                   {fieldState.invalid && (
                     <FieldError
                       id='user-invite-role-error'

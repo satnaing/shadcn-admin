@@ -69,7 +69,7 @@ export function AccountForm() {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
-      <FieldGroup>
+      <FieldGroup className='gap-8'>
         <Controller
           control={form.control}
           name='name'

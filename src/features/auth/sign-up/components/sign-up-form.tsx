@@ -67,7 +67,7 @@ export function SignUpForm({
       className={cn('grid gap-3', className)}
       {...props}
     >
-      <FieldGroup>
+      <FieldGroup className='gap-3'>
         <Controller
           control={form.control}
           name='email'

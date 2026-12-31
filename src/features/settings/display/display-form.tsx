@@ -62,7 +62,7 @@ export function DisplayForm() {
 
   return (
     <form onSubmit={form.handleSubmit((data) => showSubmittedData(data))}>
-      <FieldGroup>
+      <FieldGroup className='gap-8'>
         <Controller
           control={form.control}
           name='items'
@@ -75,11 +75,16 @@ export function DisplayForm() {
                   : 'display-items-description'
               }
             >
-              <FieldLegend variant='label'>Sidebar</FieldLegend>
+              <FieldLegend
+                variant='label'
+                className='data-[variant=label]:mb-0 data-[variant=label]:text-base'
+              >
+                Sidebar
+              </FieldLegend>
               <FieldDescription id='display-items-description'>
                 Select the items you want to display in the sidebar.
               </FieldDescription>
-              <FieldGroup data-slot='checkbox-group'>
+              <FieldGroup data-slot='checkbox-group' className='pt-4'>
                 {items.map((item) => (
                   <Field
                     key={item.id}

@@ -155,7 +155,7 @@ export function UsersActionDialog({
             onSubmit={form.handleSubmit(onSubmit)}
             className='px-0.5'
           >
-            <FieldGroup>
+            <FieldGroup className='gap-4'>
               <Controller
                 control={form.control}
                 name='firstName'
@@ -344,21 +344,22 @@ export function UsersActionDialog({
                     >
                       Role
                     </FieldLabel>
-                    <SelectDropdown
-                      id='user-role'
-                      aria-invalid={fieldState.invalid}
-                      aria-describedby={
-                        fieldState.invalid ? 'user-role-error' : undefined
-                      }
-                      defaultValue={field.value}
-                      onValueChange={field.onChange}
-                      placeholder='Select a role'
-                      className='col-span-4'
-                      items={roles.map(({ label, value }) => ({
-                        label,
-                        value,
-                      }))}
-                    />
+                    <div className='col-span-4'>
+                      <SelectDropdown
+                        id='user-role'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'user-role-error' : undefined
+                        }
+                        defaultValue={field.value}
+                        onValueChange={field.onChange}
+                        placeholder='Select a role'
+                        items={roles.map(({ label, value }) => ({
+                          label,
+                          value,
+                        }))}
+                      />
+                    </div>
                     {fieldState.invalid && (
                       <FieldError
                         id='user-role-error'

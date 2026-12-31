@@ -86,7 +86,7 @@ export function TasksMutateDrawer({
           onSubmit={form.handleSubmit(onSubmit)}
           className='flex-1 overflow-y-auto px-4'
         >
-          <FieldGroup>
+          <FieldGroup className='gap-6'>
             <Controller
               control={form.control}
               name='title'
@@ -117,23 +117,25 @@ export function TasksMutateDrawer({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor='tasks-status'>Status</FieldLabel>
-                  <SelectDropdown
-                    id='tasks-status'
-                    aria-invalid={fieldState.invalid}
-                    aria-describedby={
-                      fieldState.invalid ? 'tasks-status-error' : undefined
-                    }
-                    defaultValue={field.value}
-                    onValueChange={field.onChange}
-                    placeholder='Select dropdown'
-                    items={[
-                      { label: 'In Progress', value: 'in progress' },
-                      { label: 'Backlog', value: 'backlog' },
-                      { label: 'Todo', value: 'todo' },
-                      { label: 'Canceled', value: 'canceled' },
-                      { label: 'Done', value: 'done' },
-                    ]}
-                  />
+                  <div>
+                    <SelectDropdown
+                      id='tasks-status'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'tasks-status-error' : undefined
+                      }
+                      defaultValue={field.value}
+                      onValueChange={field.onChange}
+                      placeholder='Select dropdown'
+                      items={[
+                        { label: 'In Progress', value: 'in progress' },
+                        { label: 'Backlog', value: 'backlog' },
+                        { label: 'Todo', value: 'todo' },
+                        { label: 'Canceled', value: 'canceled' },
+                        { label: 'Done', value: 'done' },
+                      ]}
+                    />
+                  </div>
                   {fieldState.invalid && (
                     <FieldError
                       id='tasks-status-error'

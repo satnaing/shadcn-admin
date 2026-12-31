@@ -68,7 +68,7 @@ export function ProfileForm() {
 
   return (
     <form onSubmit={form.handleSubmit((data) => showSubmittedData(data))}>
-      <FieldGroup>
+      <FieldGroup className='gap-8'>
         <Controller
           control={form.control}
           name='username'
@@ -105,24 +105,29 @@ export function ProfileForm() {
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor='profile-email'>Email</FieldLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger
-                  id='profile-email'
-                  aria-invalid={fieldState.invalid}
-                  aria-describedby={
-                    fieldState.invalid
-                      ? 'profile-email-description profile-email-error'
-                      : 'profile-email-description'
-                  }
+              <div>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
                 >
-                  <SelectValue placeholder='Select a verified email to display' />
-                </SelectTrigger>
-                <SelectContent position='popper' align='start'>
-                  <SelectItem value='m@example.com'>m@example.com</SelectItem>
-                  <SelectItem value='m@google.com'>m@google.com</SelectItem>
-                  <SelectItem value='m@support.com'>m@support.com</SelectItem>
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    id='profile-email'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'profile-email-description profile-email-error'
+                        : 'profile-email-description'
+                    }
+                  >
+                    <SelectValue placeholder='Select a verified email to display' />
+                  </SelectTrigger>
+                  <SelectContent position='popper' align='start'>
+                    <SelectItem value='m@example.com'>m@example.com</SelectItem>
+                    <SelectItem value='m@google.com'>m@google.com</SelectItem>
+                    <SelectItem value='m@support.com'>m@support.com</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <FieldDescription id='profile-email-description'>
                 You can manage verified email addresses in your{' '}
                 <Link to='/'>email settings</Link>.
