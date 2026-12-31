@@ -16,7 +16,7 @@ export function SignUp() {
       <Card className='max-w-sm gap-4'>
         <CardHeader>
           <CardTitle className='text-lg tracking-tight'>
-            Create an account
+            <h1>Create an account</h1>
           </CardTitle>
           <CardDescription>
             Enter your email and password to create an account. <br />
