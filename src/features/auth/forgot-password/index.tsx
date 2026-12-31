@@ -16,7 +16,7 @@ export function ForgotPassword() {
       <Card className='max-w-sm gap-4 sm:min-w-sm'>
         <CardHeader>
           <CardTitle className='text-lg tracking-tight'>
-            Forgot Password
+            <h1>Forgot Password</h1>
           </CardTitle>
           <CardDescription>
             Enter your registered email and <br /> we will send you a link to

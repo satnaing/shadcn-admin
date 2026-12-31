@@ -17,7 +17,9 @@ export function SignIn() {
     <AuthLayout>
       <Card className='max-w-sm gap-4'>
         <CardHeader>
-          <CardTitle className='text-lg tracking-tight'>Sign in</CardTitle>
+          <CardTitle className='text-lg tracking-tight'>
+            <h1>Sign in</h1>
+          </CardTitle>
           <CardDescription>
             Enter your email and password below to log into{' '}
             <br className='max-sm:hidden' /> your account. Don't have an
