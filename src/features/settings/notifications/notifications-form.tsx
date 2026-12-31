@@ -1,19 +1,20 @@
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 
@@ -48,158 +49,247 @@ export function NotificationsForm() {
   })
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit((data) => showSubmittedData(data))}
-        className='space-y-8'
-      >
-        <FormField
+    <form onSubmit={form.handleSubmit((data) => showSubmittedData(data))}>
+      <FieldGroup className='gap-8'>
+        <Controller
           control={form.control}
           name='type'
-          render={({ field }) => (
-            <FormItem className='relative space-y-3'>
-              <FormLabel>Notify me about...</FormLabel>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className='flex flex-col gap-2'
+          render={({ field, fieldState }) => (
+            <FieldSet
+              data-invalid={fieldState.invalid}
+              className='has-[>[data-slot=radio-group]]:gap-5'
+              aria-describedby={
+                fieldState.invalid ? 'notifications-type-error' : undefined
+              }
+            >
+              <FieldLegend
+                variant='label'
+                className='data-[variant=label]:mb-5'
+              >
+                Notify me about...
+              </FieldLegend>
+              <RadioGroup
+                onValueChange={field.onChange}
+                defaultValue={field.value}
+                className='flex flex-col gap-2'
+              >
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
                 >
-                  <FormItem className='flex items-center'>
-                    <FormControl>
-                      <RadioGroupItem value='all' />
-                    </FormControl>
-                    <FormLabel className='font-normal'>
-                      All new messages
-                    </FormLabel>
-                  </FormItem>
-                  <FormItem className='flex items-center'>
-                    <FormControl>
-                      <RadioGroupItem value='mentions' />
-                    </FormControl>
-                    <FormLabel className='font-normal'>
-                      Direct messages and mentions
-                    </FormLabel>
-                  </FormItem>
-                  <FormItem className='flex items-center'>
-                    <FormControl>
-                      <RadioGroupItem value='none' />
-                    </FormControl>
-                    <FormLabel className='font-normal'>Nothing</FormLabel>
-                  </FormItem>
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+                  <RadioGroupItem
+                    value='all'
+                    id='notifications-type-all'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'notifications-type-error'
+                        : undefined
+                    }
+                  />
+                  <FieldLabel
+                    htmlFor='notifications-type-all'
+                    className='font-normal'
+                  >
+                    All new messages
+                  </FieldLabel>
+                </Field>
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
+                >
+                  <RadioGroupItem
+                    value='mentions'
+                    id='notifications-type-mentions'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'notifications-type-error'
+                        : undefined
+                    }
+                  />
+                  <FieldLabel
+                    htmlFor='notifications-type-mentions'
+                    className='font-normal'
+                  >
+                    Direct messages and mentions
+                  </FieldLabel>
+                </Field>
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
+                >
+                  <RadioGroupItem
+                    value='none'
+                    id='notifications-type-none'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'notifications-type-error'
+                        : undefined
+                    }
+                  />
+                  <FieldLabel
+                    htmlFor='notifications-type-none'
+                    className='font-normal'
+                  >
+                    Nothing
+                  </FieldLabel>
+                </Field>
+              </RadioGroup>
+              {fieldState.invalid && (
+                <FieldError
+                  id='notifications-type-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </FieldSet>
           )}
         />
         <div className='relative'>
           <h3 className='mb-4 text-lg font-medium'>Email Notifications</h3>
           <div className='space-y-4'>
-            <FormField
+            <Controller
               control={form.control}
               name='communication_emails'
-              render={({ field }) => (
-                <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>
+              render={({ field, fieldState }) => (
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
+                >
+                  <FieldContent className='gap-0.5'>
+                    <FieldLabel
+                      htmlFor='notifications-communication-emails'
+                      className='text-base'
+                    >
                       Communication emails
-                    </FormLabel>
-                    <FormDescription>
+                    </FieldLabel>
+                    <FieldDescription id='notifications-communication-emails-description'>
                       Receive emails about your account activity.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id='notifications-communication-emails'
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby='notifications-communication-emails-description'
+                  />
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='marketing_emails'
-              render={({ field }) => (
-                <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>
+              render={({ field, fieldState }) => (
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
+                >
+                  <FieldContent className='gap-0.5'>
+                    <FieldLabel
+                      htmlFor='notifications-marketing-emails'
+                      className='text-base'
+                    >
                       Marketing emails
-                    </FormLabel>
-                    <FormDescription>
+                    </FieldLabel>
+                    <FieldDescription id='notifications-marketing-emails-description'>
                       Receive emails about new products, features, and more.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id='notifications-marketing-emails'
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby='notifications-marketing-emails-description'
+                  />
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='social_emails'
-              render={({ field }) => (
-                <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>Social emails</FormLabel>
-                    <FormDescription>
+              render={({ field, fieldState }) => (
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
+                >
+                  <FieldContent className='gap-0.5'>
+                    <FieldLabel
+                      htmlFor='notifications-social-emails'
+                      className='text-base'
+                    >
+                      Social emails
+                    </FieldLabel>
+                    <FieldDescription id='notifications-social-emails-description'>
                       Receive emails for friend requests, follows, and more.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id='notifications-social-emails'
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby='notifications-social-emails-description'
+                  />
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='security_emails'
-              render={({ field }) => (
-                <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>Security emails</FormLabel>
-                    <FormDescription>
+              render={({ field, fieldState }) => (
+                <Field
+                  orientation='horizontal'
+                  data-invalid={fieldState.invalid}
+                  className='justify-between rounded-lg border p-4 has-[>[data-slot=field-content]]:items-center'
+                >
+                  <FieldContent className='gap-0.5'>
+                    <FieldLabel
+                      htmlFor='notifications-security-emails'
+                      className='text-base'
+                    >
+                      Security emails
+                    </FieldLabel>
+                    <FieldDescription id='notifications-security-emails-description'>
                       Receive emails about your account activity and security.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                      disabled
-                      aria-readonly
-                    />
-                  </FormControl>
-                </FormItem>
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id='notifications-security-emails'
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby='notifications-security-emails-description'
+                    disabled
+                    aria-readonly
+                  />
+                </Field>
               )}
             />
           </div>
         </div>
-        <FormField
+        <Controller
           control={form.control}
           name='mobile'
-          render={({ field }) => (
-            <FormItem className='relative flex flex-row items-start'>
-              <FormControl>
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-              <div className='space-y-1 leading-none'>
-                <FormLabel>
+          render={({ field, fieldState }) => (
+            <Field orientation='horizontal' data-invalid={fieldState.invalid}>
+              <Checkbox
+                id='notifications-mobile'
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                aria-invalid={fieldState.invalid}
+                aria-describedby='notifications-mobile-description'
+              />
+              <FieldContent className='gap-1'>
+                <FieldLabel htmlFor='notifications-mobile'>
                   Use different settings for my mobile devices
-                </FormLabel>
-                <FormDescription>
+                </FieldLabel>
+                <FieldDescription id='notifications-mobile-description'>
                   You can manage your mobile notifications in the{' '}
                   <Link
                     to='/settings'
@@ -208,13 +298,15 @@ export function NotificationsForm() {
                     mobile settings
                   </Link>{' '}
                   page.
-                </FormDescription>
-              </div>
-            </FormItem>
+                </FieldDescription>
+              </FieldContent>
+            </Field>
           )}
         />
-        <Button type='submit'>Update notifications</Button>
-      </form>
-    </Form>
+        <div>
+          <Button type='submit'>Update notifications</Button>
+        </div>
+      </FieldGroup>
+    </form>
   )
 }

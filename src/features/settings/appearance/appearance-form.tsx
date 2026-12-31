@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { fonts } from '@/config/fonts'
 import { ChevronDown } from 'lucide-react'
@@ -9,14 +9,15 @@ import { useFont } from '@/context/font-provider'
 import { useTheme } from '@/context/theme-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field'
+import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const appearanceFormSchema = z.object({
@@ -49,23 +50,30 @@ export function AppearanceForm() {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-        <FormField
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <FieldGroup className='gap-8'>
+        <Controller
           control={form.control}
           name='font'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Font</FormLabel>
-              <div className='relative w-max'>
-                <FormControl>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='appearance-font'>Font</FieldLabel>
+              <div>
+                <div className='relative w-max'>
                   <select
+                    {...field}
+                    id='appearance-font'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'appearance-font-description appearance-font-error'
+                        : 'appearance-font-description'
+                    }
                     className={cn(
                       buttonVariants({ variant: 'outline' }),
                       'w-50 appearance-none font-normal capitalize',
                       'dark:bg-background dark:hover:bg-background'
                     )}
-                    {...field}
                   >
                     {fonts.map((font) => (
                       <option key={font} value={font}>
@@ -73,36 +81,63 @@ export function AppearanceForm() {
                       </option>
                     ))}
                   </select>
-                </FormControl>
-                <ChevronDown className='absolute inset-e-3 top-2.5 h-4 w-4 opacity-50' />
+                  <ChevronDown className='absolute inset-e-3 top-2.5 h-4 w-4 opacity-50' />
+                </div>
               </div>
-              <FormDescription className='font-manrope'>
+              <FieldDescription
+                id='appearance-font-description'
+                className='font-manrope'
+              >
                 Set the font you want to use in the dashboard.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='appearance-font-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <FormField
+        <Controller
           control={form.control}
           name='theme'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Theme</FormLabel>
-              <FormDescription>
+          render={({ field, fieldState }) => (
+            <FieldSet
+              data-invalid={fieldState.invalid}
+              aria-describedby={
+                fieldState.invalid
+                  ? 'appearance-theme-description appearance-theme-error'
+                  : 'appearance-theme-description'
+              }
+            >
+              <FieldLegend variant='label'>Theme</FieldLegend>
+              <FieldDescription id='appearance-theme-description'>
                 Select the theme for the dashboard.
-              </FormDescription>
-              <FormMessage />
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='appearance-theme-error'
+                  errors={[fieldState.error]}
+                />
+              )}
               <RadioGroup
                 onValueChange={field.onChange}
                 defaultValue={field.value}
                 className='grid max-w-md grid-cols-2 gap-8 pt-2'
               >
-                <FormItem>
-                  <FormLabel className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
-                    <FormControl>
-                      <RadioGroupItem value='light' className='sr-only' />
-                    </FormControl>
+                <div>
+                  <Label className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
+                    <RadioGroupItem
+                      value='light'
+                      className='sr-only'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'appearance-theme-description appearance-theme-error'
+                          : 'appearance-theme-description'
+                      }
+                    />
                     <div className='w-full items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
                       <div className='space-y-2 rounded-sm bg-[#ecedef] p-2'>
                         <div className='space-y-2 rounded-md bg-white p-2 shadow-xs'>
@@ -122,13 +157,20 @@ export function AppearanceForm() {
                     <span className='block w-full p-2 text-center font-normal'>
                       Light
                     </span>
-                  </FormLabel>
-                </FormItem>
-                <FormItem>
-                  <FormLabel className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
-                    <FormControl>
-                      <RadioGroupItem value='dark' className='sr-only' />
-                    </FormControl>
+                  </Label>
+                </div>
+                <div>
+                  <Label className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
+                    <RadioGroupItem
+                      value='dark'
+                      className='sr-only'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'appearance-theme-description appearance-theme-error'
+                          : 'appearance-theme-description'
+                      }
+                    />
                     <div className='w-full items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground'>
                       <div className='space-y-2 rounded-sm bg-slate-950 p-2'>
                         <div className='space-y-2 rounded-md bg-slate-800 p-2 shadow-xs'>
@@ -148,13 +190,20 @@ export function AppearanceForm() {
                     <span className='block w-full p-2 text-center font-normal'>
                       Dark
                     </span>
-                  </FormLabel>
-                </FormItem>
-                <FormItem>
-                  <FormLabel className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
-                    <FormControl>
-                      <RadioGroupItem value='system' className='sr-only' />
-                    </FormControl>
+                  </Label>
+                </div>
+                <div>
+                  <Label className='w-full max-w-42 flex-col [&:has(:focus-visible)>div]:ring-[3px] [&:has(:focus-visible)>div]:ring-ring/50 [&:has([data-state=checked])>div]:border-primary'>
+                    <RadioGroupItem
+                      value='system'
+                      className='sr-only'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'appearance-theme-description appearance-theme-error'
+                          : 'appearance-theme-description'
+                      }
+                    />
                     <div className='w-full items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
                       <div className='grid w-full grid-cols-2 overflow-hidden rounded-sm'>
                         <div className='space-y-2 bg-[#ecedef] py-2 ps-2'>
@@ -188,15 +237,16 @@ export function AppearanceForm() {
                     <span className='block w-full p-2 text-center font-normal'>
                       System
                     </span>
-                  </FormLabel>
-                </FormItem>
+                  </Label>
+                </div>
               </RadioGroup>
-            </FormItem>
+            </FieldSet>
           )}
         />
-
-        <Button type='submit'>Update preferences</Button>
-      </form>
-    </Form>
+        <div>
+          <Button type='submit'>Update preferences</Button>
+        </div>
+      </FieldGroup>
+    </form>
   )
 }

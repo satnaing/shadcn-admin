@@ -1,16 +1,16 @@
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Button } from '@/components/ui/button'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
@@ -81,123 +81,244 @@ export function TasksMutateDrawer({
             Click save when you&apos;re done.
           </SheetDescription>
         </SheetHeader>
-        <Form {...form}>
-          <form
-            id='tasks-form'
-            onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-6 overflow-y-auto px-4'
-          >
-            <FormField
+        <form
+          id='tasks-form'
+          onSubmit={form.handleSubmit(onSubmit)}
+          className='flex-1 overflow-y-auto px-4'
+        >
+          <FieldGroup className='gap-6'>
+            <Controller
               control={form.control}
               name='title'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder='Enter a title' />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor='tasks-title'>Title</FieldLabel>
+                  <Input
+                    {...field}
+                    id='tasks-title'
+                    placeholder='Enter a title'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? 'tasks-title-error' : undefined
+                    }
+                  />
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='tasks-title-error'
+                      errors={[fieldState.error]}
+                    />
+                  )}
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='status'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <SelectDropdown
-                    defaultValue={field.value}
-                    onValueChange={field.onChange}
-                    placeholder='Select dropdown'
-                    items={[
-                      { label: 'In Progress', value: 'in progress' },
-                      { label: 'Backlog', value: 'backlog' },
-                      { label: 'Todo', value: 'todo' },
-                      { label: 'Canceled', value: 'canceled' },
-                      { label: 'Done', value: 'done' },
-                    ]}
-                  />
-                  <FormMessage />
-                </FormItem>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor='tasks-status'>Status</FieldLabel>
+                  <div>
+                    <SelectDropdown
+                      id='tasks-status'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'tasks-status-error' : undefined
+                      }
+                      defaultValue={field.value}
+                      onValueChange={field.onChange}
+                      placeholder='Select dropdown'
+                      items={[
+                        { label: 'In Progress', value: 'in progress' },
+                        { label: 'Backlog', value: 'backlog' },
+                        { label: 'Todo', value: 'todo' },
+                        { label: 'Canceled', value: 'canceled' },
+                        { label: 'Done', value: 'done' },
+                      ]}
+                    />
+                  </div>
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='tasks-status-error'
+                      errors={[fieldState.error]}
+                    />
+                  )}
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='label'
-              render={({ field }) => (
-                <FormItem className='relative'>
-                  <FormLabel>Label</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className='flex flex-col space-y-1'
+              render={({ field, fieldState }) => (
+                <FieldSet
+                  data-invalid={fieldState.invalid}
+                  aria-describedby={
+                    fieldState.invalid ? 'tasks-label-error' : undefined
+                  }
+                >
+                  <FieldLegend variant='label'>Label</FieldLegend>
+                  <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    className='flex flex-col space-y-1'
+                  >
+                    <Field
+                      orientation='horizontal'
+                      data-invalid={fieldState.invalid}
                     >
-                      <FormItem className='flex items-center'>
-                        <FormControl>
-                          <RadioGroupItem value='documentation' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>
-                          Documentation
-                        </FormLabel>
-                      </FormItem>
-                      <FormItem className='flex items-center'>
-                        <FormControl>
-                          <RadioGroupItem value='feature' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>Feature</FormLabel>
-                      </FormItem>
-                      <FormItem className='flex items-center'>
-                        <FormControl>
-                          <RadioGroupItem value='bug' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>Bug</FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                      <RadioGroupItem
+                        value='documentation'
+                        id='tasks-label-documentation'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'tasks-label-error' : undefined
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor='tasks-label-documentation'
+                        className='font-normal'
+                      >
+                        Documentation
+                      </FieldLabel>
+                    </Field>
+                    <Field
+                      orientation='horizontal'
+                      data-invalid={fieldState.invalid}
+                    >
+                      <RadioGroupItem
+                        value='feature'
+                        id='tasks-label-feature'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'tasks-label-error' : undefined
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor='tasks-label-feature'
+                        className='font-normal'
+                      >
+                        Feature
+                      </FieldLabel>
+                    </Field>
+                    <Field
+                      orientation='horizontal'
+                      data-invalid={fieldState.invalid}
+                    >
+                      <RadioGroupItem
+                        value='bug'
+                        id='tasks-label-bug'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'tasks-label-error' : undefined
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor='tasks-label-bug'
+                        className='font-normal'
+                      >
+                        Bug
+                      </FieldLabel>
+                    </Field>
+                  </RadioGroup>
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='tasks-label-error'
+                      errors={[fieldState.error]}
+                    />
+                  )}
+                </FieldSet>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='priority'
-              render={({ field }) => (
-                <FormItem className='relative'>
-                  <FormLabel>Priority</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className='flex flex-col space-y-1'
+              render={({ field, fieldState }) => (
+                <FieldSet
+                  data-invalid={fieldState.invalid}
+                  aria-describedby={
+                    fieldState.invalid ? 'tasks-priority-error' : undefined
+                  }
+                >
+                  <FieldLegend variant='label'>Priority</FieldLegend>
+                  <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    className='flex flex-col space-y-1'
+                  >
+                    <Field
+                      orientation='horizontal'
+                      data-invalid={fieldState.invalid}
                     >
-                      <FormItem className='flex items-center'>
-                        <FormControl>
-                          <RadioGroupItem value='high' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>High</FormLabel>
-                      </FormItem>
-                      <FormItem className='flex items-center'>
-                        <FormControl>
-                          <RadioGroupItem value='medium' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>Medium</FormLabel>
-                      </FormItem>
-                      <FormItem className='flex items-center'>
-                        <FormControl>
-                          <RadioGroupItem value='low' />
-                        </FormControl>
-                        <FormLabel className='font-normal'>Low</FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                      <RadioGroupItem
+                        value='high'
+                        id='tasks-priority-high'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'tasks-priority-error'
+                            : undefined
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor='tasks-priority-high'
+                        className='font-normal'
+                      >
+                        High
+                      </FieldLabel>
+                    </Field>
+                    <Field
+                      orientation='horizontal'
+                      data-invalid={fieldState.invalid}
+                    >
+                      <RadioGroupItem
+                        value='medium'
+                        id='tasks-priority-medium'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'tasks-priority-error'
+                            : undefined
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor='tasks-priority-medium'
+                        className='font-normal'
+                      >
+                        Medium
+                      </FieldLabel>
+                    </Field>
+                    <Field
+                      orientation='horizontal'
+                      data-invalid={fieldState.invalid}
+                    >
+                      <RadioGroupItem
+                        value='low'
+                        id='tasks-priority-low'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'tasks-priority-error'
+                            : undefined
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor='tasks-priority-low'
+                        className='font-normal'
+                      >
+                        Low
+                      </FieldLabel>
+                    </Field>
+                  </RadioGroup>
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='tasks-priority-error'
+                      errors={[fieldState.error]}
+                    />
+                  )}
+                </FieldSet>
               )}
             />
-          </form>
-        </Form>
+          </FieldGroup>
+        </form>
         <SheetFooter className='gap-2'>
           <SheetClose asChild>
             <Button variant='outline'>Close</Button>

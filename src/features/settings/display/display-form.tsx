@@ -1,18 +1,18 @@
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field'
 
 const items = [
   {
@@ -61,61 +61,75 @@ export function DisplayForm() {
   })
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit((data) => showSubmittedData(data))}
-        className='space-y-8'
-      >
-        <FormField
+    <form onSubmit={form.handleSubmit((data) => showSubmittedData(data))}>
+      <FieldGroup className='gap-8'>
+        <Controller
           control={form.control}
           name='items'
-          render={() => (
-            <FormItem>
-              <div className='mb-4'>
-                <FormLabel className='text-base'>Sidebar</FormLabel>
-                <FormDescription>
-                  Select the items you want to display in the sidebar.
-                </FormDescription>
-              </div>
-              {items.map((item) => (
-                <FormField
-                  key={item.id}
-                  control={form.control}
-                  name='items'
-                  render={({ field }) => {
-                    return (
-                      <FormItem
-                        key={item.id}
-                        className='flex flex-row items-start'
-                      >
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value?.includes(item.id)}
-                            onCheckedChange={(checked) => {
-                              return checked
-                                ? field.onChange([...field.value, item.id])
-                                : field.onChange(
-                                    field.value?.filter(
-                                      (value) => value !== item.id
-                                    )
-                                  )
-                            }}
-                          />
-                        </FormControl>
-                        <FormLabel className='font-normal'>
-                          {item.label}
-                        </FormLabel>
-                      </FormItem>
-                    )
-                  }}
+          render={({ field, fieldState }) => (
+            <FieldSet
+              data-invalid={fieldState.invalid}
+              aria-describedby={
+                fieldState.invalid
+                  ? 'display-items-description display-items-error'
+                  : 'display-items-description'
+              }
+            >
+              <FieldLegend
+                variant='label'
+                className='data-[variant=label]:mb-0 data-[variant=label]:text-base'
+              >
+                Sidebar
+              </FieldLegend>
+              <FieldDescription id='display-items-description'>
+                Select the items you want to display in the sidebar.
+              </FieldDescription>
+              <FieldGroup data-slot='checkbox-group' className='pt-4'>
+                {items.map((item) => (
+                  <Field
+                    key={item.id}
+                    orientation='horizontal'
+                    data-invalid={fieldState.invalid}
+                  >
+                    <Checkbox
+                      id={`display-item-${item.id}`}
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'display-items-description display-items-error'
+                          : 'display-items-description'
+                      }
+                      checked={field.value?.includes(item.id)}
+                      onCheckedChange={(checked) => {
+                        return checked
+                          ? field.onChange([...field.value, item.id])
+                          : field.onChange(
+                              field.value?.filter((value) => value !== item.id)
+                            )
+                      }}
+                    />
+                    <FieldLabel
+                      htmlFor={`display-item-${item.id}`}
+                      className='font-normal'
+                    >
+                      {item.label}
+                    </FieldLabel>
+                  </Field>
+                ))}
+              </FieldGroup>
+              {fieldState.invalid && (
+                <FieldError
+                  id='display-items-error'
+                  errors={[fieldState.error]}
                 />
-              ))}
-              <FormMessage />
-            </FormItem>
+              )}
+            </FieldSet>
           )}
         />
-        <Button type='submit'>Update display</Button>
-      </form>
-    </Form>
+        <div>
+          <Button type='submit'>Update display</Button>
+        </div>
+      </FieldGroup>
+    </form>
   )
 }

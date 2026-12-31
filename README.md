@@ -30,6 +30,7 @@ If you want to update components using the Shadcn CLI (e.g., `npx shadcn@latest 
 
 ### Modified Components
 
+- field: tighter spacing, as the earlier `form` component had. `Field` and the checkbox and radio groups use an 8px gap instead of 12px, `FieldLabel` and `FieldLegend variant='label'` use `leading-none` (the legend with an 8px margin), and `FieldDescription` uses the default line height without the negative margin before an error.
 - alert-dialog, dialog, sheet: focus returns to the element that opened them when they close, also when they're opened from state instead of a trigger (`useFocusReturn` from `src/hooks/use-focus-return.tsx`).
 - sidebar: `SidebarTrigger` sets `aria-expanded`. `SidebarInset` renders a `div` instead of `main`, because each page renders its own `main`. Sub-menu icons inherit the text color.
 - sonner: reads the theme from the project's own `ThemeProvider` instead of `next-themes`, and shows toasts at the top center on mobile.

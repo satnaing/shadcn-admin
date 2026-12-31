@@ -1,7 +1,7 @@
 'use client'
 
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Button } from '@/components/ui/button'
@@ -14,13 +14,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import { SelectDropdown } from '@/components/select-dropdown'
@@ -152,168 +150,299 @@ export function UsersActionDialog({
           </DialogDescription>
         </DialogHeader>
         <div className='h-105 w-[calc(100%+0.75rem)] overflow-y-auto py-1 pe-3'>
-          <Form {...form}>
-            <form
-              id='user-form'
-              onSubmit={form.handleSubmit(onSubmit)}
-              className='space-y-4 px-0.5'
-            >
-              <FormField
+          <form
+            id='user-form'
+            onSubmit={form.handleSubmit(onSubmit)}
+            className='px-0.5'
+          >
+            <FieldGroup className='gap-4'>
+              <Controller
                 control={form.control}
                 name='firstName'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-first-name'
+                      className='col-span-2 text-end'
+                    >
                       First Name
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder='John'
-                        className='col-span-4'
-                        autoComplete='off'
-                        {...field}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id='user-first-name'
+                      placeholder='John'
+                      autoComplete='off'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'user-first-name-error' : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-first-name-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='lastName'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-last-name'
+                      className='col-span-2 text-end'
+                    >
                       Last Name
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder='Doe'
-                        className='col-span-4'
-                        autoComplete='off'
-                        {...field}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id='user-last-name'
+                      placeholder='Doe'
+                      autoComplete='off'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'user-last-name-error' : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-last-name-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='username'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-username'
+                      className='col-span-2 text-end'
+                    >
                       Username
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder='john_doe'
-                        className='col-span-4'
-                        {...field}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id='user-username'
+                      placeholder='john_doe'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'user-username-error' : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-username-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='email'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder='john.doe@gmail.com'
-                        className='col-span-4'
-                        {...field}
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-email'
+                      className='col-span-2 text-end'
+                    >
+                      Email
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id='user-email'
+                      placeholder='john.doe@gmail.com'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'user-email-error' : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-email-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='phoneNumber'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-phone-number'
+                      className='col-span-2 text-end'
+                    >
                       Phone Number
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder='+123456789'
-                        className='col-span-4'
-                        {...field}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id='user-phone-number'
+                      placeholder='+123456789'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'user-phone-number-error'
+                          : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-phone-number-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='role'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>Role</FormLabel>
-                    <SelectDropdown
-                      defaultValue={field.value}
-                      onValueChange={field.onChange}
-                      placeholder='Select a role'
-                      className='col-span-4'
-                      items={roles.map(({ label, value }) => ({
-                        label,
-                        value,
-                      }))}
-                    />
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-role'
+                      className='col-span-2 text-end'
+                    >
+                      Role
+                    </FieldLabel>
+                    <div className='col-span-4'>
+                      <SelectDropdown
+                        id='user-role'
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'user-role-error' : undefined
+                        }
+                        defaultValue={field.value}
+                        onValueChange={field.onChange}
+                        placeholder='Select a role'
+                        items={roles.map(({ label, value }) => ({
+                          label,
+                          value,
+                        }))}
+                      />
+                    </div>
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-role-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
+                      />
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='password'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-password'
+                      className='col-span-2 text-end'
+                    >
                       Password
-                    </FormLabel>
-                    <FormControl>
-                      <PasswordInput
-                        placeholder='e.g., S3cur3P@ssw0rd'
-                        className='col-span-4'
-                        {...field}
+                    </FieldLabel>
+                    <PasswordInput
+                      {...field}
+                      id='user-password'
+                      placeholder='e.g., S3cur3P@ssw0rd'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'user-password-error' : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-password-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-              <FormField
+              <Controller
                 control={form.control}
                 name='confirmPassword'
-                render={({ field }) => (
-                  <FormItem className='grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1'>
-                    <FormLabel className='col-span-2 text-end'>
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className='grid grid-cols-6 items-center gap-x-4 gap-y-1'
+                  >
+                    <FieldLabel
+                      htmlFor='user-confirm-password'
+                      className='col-span-2 text-end'
+                    >
                       Confirm Password
-                    </FormLabel>
-                    <FormControl>
-                      <PasswordInput
-                        disabled={!isPasswordTouched}
-                        placeholder='e.g., S3cur3P@ssw0rd'
-                        className='col-span-4'
-                        {...field}
+                    </FieldLabel>
+                    <PasswordInput
+                      {...field}
+                      id='user-confirm-password'
+                      disabled={!isPasswordTouched}
+                      placeholder='e.g., S3cur3P@ssw0rd'
+                      className='col-span-4'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'user-confirm-password-error'
+                          : undefined
+                      }
+                    />
+                    {fieldState.invalid && (
+                      <FieldError
+                        id='user-confirm-password-error'
+                        errors={[fieldState.error]}
+                        className='col-span-4 col-start-3'
                       />
-                    </FormControl>
-                    <FormMessage className='col-span-4 col-start-3' />
-                  </FormItem>
+                    )}
+                  </Field>
                 )}
               />
-            </form>
-          </Form>
+            </FieldGroup>
+          </form>
         </div>
         <DialogFooter>
           <Button type='submit' form='user-form'>

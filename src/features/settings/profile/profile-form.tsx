@@ -1,19 +1,17 @@
 import { z } from 'zod'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -69,94 +67,148 @@ export function ProfileForm() {
   })
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit((data) => showSubmittedData(data))}
-        className='space-y-8'
-      >
-        <FormField
+    <form onSubmit={form.handleSubmit((data) => showSubmittedData(data))}>
+      <FieldGroup className='gap-8'>
+        <Controller
           control={form.control}
           name='username'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Username</FormLabel>
-              <FormControl>
-                <Input placeholder='shadcn' {...field} />
-              </FormControl>
-              <FormDescription>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='profile-username'>Username</FieldLabel>
+              <Input
+                {...field}
+                id='profile-username'
+                placeholder='shadcn'
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid
+                    ? 'profile-username-description profile-username-error'
+                    : 'profile-username-description'
+                }
+              />
+              <FieldDescription id='profile-username-description'>
                 This is your public display name. It can be your real name or a
                 pseudonym. You can only change this once every 30 days.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='profile-username-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <FormField
+        <Controller
           control={form.control}
           name='email'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='profile-email'>Email</FieldLabel>
+              <div>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <SelectTrigger
+                    id='profile-email'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'profile-email-description profile-email-error'
+                        : 'profile-email-description'
+                    }
+                  >
                     <SelectValue placeholder='Select a verified email to display' />
                   </SelectTrigger>
-                </FormControl>
-                <SelectContent position='popper' align='start'>
-                  <SelectItem value='m@example.com'>m@example.com</SelectItem>
-                  <SelectItem value='m@google.com'>m@google.com</SelectItem>
-                  <SelectItem value='m@support.com'>m@support.com</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormDescription>
+                  <SelectContent position='popper' align='start'>
+                    <SelectItem value='m@example.com'>m@example.com</SelectItem>
+                    <SelectItem value='m@google.com'>m@google.com</SelectItem>
+                    <SelectItem value='m@support.com'>m@support.com</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <FieldDescription id='profile-email-description'>
                 You can manage verified email addresses in your{' '}
                 <Link to='/'>email settings</Link>.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='profile-email-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <FormField
+        <Controller
           control={form.control}
           name='bio'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Bio</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder='Tell us a little bit about yourself'
-                  className='resize-none'
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='profile-bio'>Bio</FieldLabel>
+              <Textarea
+                {...field}
+                id='profile-bio'
+                placeholder='Tell us a little bit about yourself'
+                className='resize-none'
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid
+                    ? 'profile-bio-description profile-bio-error'
+                    : 'profile-bio-description'
+                }
+              />
+              <FieldDescription id='profile-bio-description'>
                 You can <span>@mention</span> other users and organizations to
                 link to them.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='profile-bio-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
         <div>
-          {fields.map((field, index) => (
-            <FormField
+          {fields.map((item, index) => (
+            <Controller
               control={form.control}
-              key={field.id}
+              key={item.id}
               name={`urls.${index}.value`}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={cn(index !== 0 && 'sr-only')}>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel
+                    htmlFor={`profile-urls-${index}`}
+                    className={cn(index !== 0 && 'sr-only')}
+                  >
                     URLs
-                  </FormLabel>
-                  <FormDescription className={cn(index !== 0 && 'sr-only')}>
-                    Add links to your website, blog, or social media profiles.
-                  </FormDescription>
-                  <FormControl className={cn(index !== 0 && 'mt-1.5')}>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                  </FieldLabel>
+                  {index === 0 && (
+                    <FieldDescription id='profile-urls-description'>
+                      Add links to your website, blog, or social media profiles.
+                    </FieldDescription>
+                  )}
+                  <Input
+                    {...field}
+                    id={`profile-urls-${index}`}
+                    className={cn(index !== 0 && 'mt-1.5')}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? `profile-urls-description profile-urls-${index}-error`
+                        : 'profile-urls-description'
+                    }
+                  />
+                  {fieldState.invalid && (
+                    <FieldError
+                      id={`profile-urls-${index}-error`}
+                      errors={[fieldState.error]}
+                    />
+                  )}
+                </Field>
               )}
             />
           ))}
@@ -170,8 +222,10 @@ export function ProfileForm() {
             Add URL
           </Button>
         </div>
-        <Button type='submit'>Update profile</Button>
-      </form>
-    </Form>
+        <div>
+          <Button type='submit'>Update profile</Button>
+        </div>
+      </FieldGroup>
+    </form>
   )
 }

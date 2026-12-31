@@ -12,14 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
 const formSchema = z.object({
@@ -49,6 +42,7 @@ export function TasksImportDialog({
   })
 
   const fileRef = form.register('file')
+  const fileState = form.getFieldState('file', form.formState)
 
   const onSubmit = () => {
     const file = form.getValues('file')
@@ -79,28 +73,28 @@ export function TasksImportDialog({
             Import tasks quickly from a CSV file.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form id='task-import-form' onSubmit={form.handleSubmit(onSubmit)}>
-            <FormField
-              control={form.control}
-              name='file'
-              render={() => (
-                <FormItem className='my-2'>
-                  <FormLabel>File</FormLabel>
-                  <FormControl>
-                    <Input
-                      type='file'
-                      accept='text/csv'
-                      {...fileRef}
-                      className='h-8 py-0'
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+        <form id='task-import-form' onSubmit={form.handleSubmit(onSubmit)}>
+          <Field data-invalid={fileState.invalid} className='my-2'>
+            <FieldLabel htmlFor='task-import-file'>File</FieldLabel>
+            <Input
+              {...fileRef}
+              id='task-import-file'
+              type='file'
+              accept='text/csv'
+              className='h-8 py-0'
+              aria-invalid={fileState.invalid}
+              aria-describedby={
+                fileState.invalid ? 'task-import-file-error' : undefined
+              }
             />
-          </form>
-        </Form>
+            {fileState.invalid && (
+              <FieldError
+                id='task-import-file-error'
+                errors={[fileState.error]}
+              />
+            )}
+          </Field>
+        </form>
         <DialogFooter className='gap-2'>
           <DialogClose asChild>
             <Button variant='outline'>Close</Button>

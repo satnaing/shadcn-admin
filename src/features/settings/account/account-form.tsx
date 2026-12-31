@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { showSubmittedData } from '@/lib/show-submitted-data'
@@ -14,14 +14,12 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Popover,
@@ -70,53 +68,88 @@ export function AccountForm() {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-        <FormField
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <FieldGroup className='gap-8'>
+        <Controller
           control={form.control}
           name='name'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input placeholder='Your name' {...field} />
-              </FormControl>
-              <FormDescription>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='account-name'>Name</FieldLabel>
+              <Input
+                {...field}
+                id='account-name'
+                placeholder='Your name'
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid
+                    ? 'account-name-description account-name-error'
+                    : 'account-name-description'
+                }
+              />
+              <FieldDescription id='account-name-description'>
                 This is the name that will be displayed on your profile and in
                 emails.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='account-name-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <FormField
+        <Controller
           control={form.control}
           name='dob'
-          render={({ field }) => (
-            <FormItem className='flex flex-col'>
-              <FormLabel>Date of birth</FormLabel>
-              <FormControl>
-                <DatePicker selected={field.value} onSelect={field.onChange} />
-              </FormControl>
-              <FormDescription>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='account-dob'>Date of birth</FieldLabel>
+              <div>
+                <DatePicker
+                  id='account-dob'
+                  selected={field.value}
+                  onSelect={field.onChange}
+                  aria-invalid={fieldState.invalid}
+                  aria-describedby={
+                    fieldState.invalid
+                      ? 'account-dob-description account-dob-error'
+                      : 'account-dob-description'
+                  }
+                />
+              </div>
+              <FieldDescription id='account-dob-description'>
                 Your date of birth is used to calculate your age.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='account-dob-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <FormField
+        <Controller
           control={form.control}
           name='language'
-          render={({ field }) => (
-            <FormItem className='flex flex-col'>
-              <FormLabel>Language</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='account-language'>Language</FieldLabel>
+              <div>
+                <Popover>
+                  <PopoverTrigger asChild>
                     <Button
+                      id='account-language'
                       variant='outline'
                       role='combobox'
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'account-language-description account-language-error'
+                          : 'account-language-description'
+                      }
                       className={cn(
                         'w-50 justify-between',
                         !field.value && 'text-muted-foreground'
@@ -129,47 +162,54 @@ export function AccountForm() {
                         : 'Select language'}
                       <ChevronsUpDown className='ms-2 h-4 w-4 shrink-0 opacity-50' />
                     </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className='w-50 p-0'>
-                  <Command>
-                    <CommandInput placeholder='Search language...' />
-                    <CommandEmpty>No language found.</CommandEmpty>
-                    <CommandGroup>
-                      <CommandList>
-                        {languages.map((language) => (
-                          <CommandItem
-                            value={language.label}
-                            key={language.value}
-                            onSelect={() => {
-                              form.setValue('language', language.value)
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                'size-4',
-                                language.value === field.value
-                                  ? 'opacity-100'
-                                  : 'opacity-0'
-                              )}
-                            />
-                            {language.label}
-                          </CommandItem>
-                        ))}
-                      </CommandList>
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              <FormDescription>
+                  </PopoverTrigger>
+                  <PopoverContent className='w-50 p-0'>
+                    <Command>
+                      <CommandInput placeholder='Search language...' />
+                      <CommandEmpty>No language found.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandList>
+                          {languages.map((language) => (
+                            <CommandItem
+                              value={language.label}
+                              key={language.value}
+                              onSelect={() => {
+                                form.setValue('language', language.value)
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  'size-4',
+                                  language.value === field.value
+                                    ? 'opacity-100'
+                                    : 'opacity-0'
+                                )}
+                              />
+                              {language.label}
+                            </CommandItem>
+                          ))}
+                        </CommandList>
+                      </CommandGroup>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <FieldDescription id='account-language-description'>
                 This is the language that will be used in the dashboard.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && (
+                <FieldError
+                  id='account-language-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <Button type='submit'>Update account</Button>
-      </form>
-    </Form>
+        <div>
+          <Button type='submit'>Update account</Button>
+        </div>
+      </FieldGroup>
+    </form>
   )
 }
