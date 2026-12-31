@@ -167,6 +167,9 @@ export function TasksMutateDrawer({
                         value='documentation'
                         id='tasks-label-documentation'
                         aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'tasks-label-error' : undefined
+                        }
                       />
                       <FieldLabel
                         htmlFor='tasks-label-documentation'
@@ -183,6 +186,9 @@ export function TasksMutateDrawer({
                         value='feature'
                         id='tasks-label-feature'
                         aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'tasks-label-error' : undefined
+                        }
                       />
                       <FieldLabel
                         htmlFor='tasks-label-feature'
@@ -199,6 +205,9 @@ export function TasksMutateDrawer({
                         value='bug'
                         id='tasks-label-bug'
                         aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid ? 'tasks-label-error' : undefined
+                        }
                       />
                       <FieldLabel
                         htmlFor='tasks-label-bug'
@@ -241,6 +250,11 @@ export function TasksMutateDrawer({
                         value='high'
                         id='tasks-priority-high'
                         aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'tasks-priority-error'
+                            : undefined
+                        }
                       />
                       <FieldLabel
                         htmlFor='tasks-priority-high'
@@ -257,6 +271,11 @@ export function TasksMutateDrawer({
                         value='medium'
                         id='tasks-priority-medium'
                         aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'tasks-priority-error'
+                            : undefined
+                        }
                       />
                       <FieldLabel
                         htmlFor='tasks-priority-medium'
@@ -273,6 +292,11 @@ export function TasksMutateDrawer({
                         value='low'
                         id='tasks-priority-low'
                         aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'tasks-priority-error'
+                            : undefined
+                        }
                       />
                       <FieldLabel
                         htmlFor='tasks-priority-low'

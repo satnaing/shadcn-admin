@@ -75,6 +75,11 @@ export function NotificationsForm() {
                     value='all'
                     id='notifications-type-all'
                     aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'notifications-type-error'
+                        : undefined
+                    }
                   />
                   <FieldLabel
                     htmlFor='notifications-type-all'
@@ -91,6 +96,11 @@ export function NotificationsForm() {
                     value='mentions'
                     id='notifications-type-mentions'
                     aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'notifications-type-error'
+                        : undefined
+                    }
                   />
                   <FieldLabel
                     htmlFor='notifications-type-mentions'
@@ -107,6 +117,11 @@ export function NotificationsForm() {
                     value='none'
                     id='notifications-type-none'
                     aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'notifications-type-error'
+                        : undefined
+                    }
                   />
                   <FieldLabel
                     htmlFor='notifications-type-none'

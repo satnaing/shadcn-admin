@@ -89,6 +89,11 @@ export function DisplayForm() {
                     <Checkbox
                       id={`display-item-${item.id}`}
                       aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'display-items-description display-items-error'
+                          : 'display-items-description'
+                      }
                       checked={field.value?.includes(item.id)}
                       onCheckedChange={(checked) => {
                         return checked

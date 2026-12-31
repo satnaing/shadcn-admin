@@ -132,6 +132,11 @@ export function AppearanceForm() {
                       value='light'
                       className='sr-only'
                       aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'appearance-theme-description appearance-theme-error'
+                          : 'appearance-theme-description'
+                      }
                     />
                     <div className='w-full items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
                       <div className='space-y-2 rounded-sm bg-[#ecedef] p-2'>
@@ -160,6 +165,11 @@ export function AppearanceForm() {
                       value='dark'
                       className='sr-only'
                       aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'appearance-theme-description appearance-theme-error'
+                          : 'appearance-theme-description'
+                      }
                     />
                     <div className='w-full items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground'>
                       <div className='space-y-2 rounded-sm bg-slate-950 p-2'>
@@ -188,6 +198,11 @@ export function AppearanceForm() {
                       value='system'
                       className='sr-only'
                       aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid
+                          ? 'appearance-theme-description appearance-theme-error'
+                          : 'appearance-theme-description'
+                      }
                     />
                     <div className='w-full items-center rounded-md border-2 border-muted p-1 hover:border-accent'>
                       <div className='grid w-full grid-cols-2 overflow-hidden rounded-sm'>
