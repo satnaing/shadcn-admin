@@ -103,7 +103,7 @@ export function ProfileForm() {
                     <SelectValue placeholder='Select a verified email to display' />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent>
+                <SelectContent position='popper' align='start'>
                   <SelectItem value='m@example.com'>m@example.com</SelectItem>
                   <SelectItem value='m@google.com'>m@google.com</SelectItem>
                   <SelectItem value='m@support.com'>m@support.com</SelectItem>

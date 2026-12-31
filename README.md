@@ -22,38 +22,32 @@ I've been creating dashboard UIs at work and for my personal projects. I always 
 <details>
 <summary>Customized Components (click to expand)</summary>
 
-This project uses Shadcn UI components, but some have been slightly modified for better RTL (Right-to-Left) support and other improvements. These customized components differ from the original Shadcn UI versions.
+This project uses Shadcn UI components (`new-york` style) with `"rtl": true` in `components.json`, so the Shadcn CLI writes RTL-ready classes. A few components have been slightly modified, either because the CLI's output isn't right for RTL there, or because the project needs something different. These customized components differ from the original Shadcn UI versions.
 
-If you want to update components using the Shadcn CLI (e.g., `npx shadcn@latest add <component>`), it's generally safe for non-customized components. For the listed customized ones, you may need to manually merge changes to preserve the project's modifications and avoid overwriting RTL support or other updates.
+If you want to update components using the Shadcn CLI (e.g., `npx shadcn@latest add <component>`), it's safe for non-customized components. For the listed customized ones, you need to manually merge changes to preserve the project's modifications.
 
-> If you don't require RTL support, you can safely update the 'RTL Updated Components' via the Shadcn CLI, as these changes are primarily for RTL compatibility. The 'Modified Components' may have other customizations to consider.
+> If you don't require RTL support, you can safely update the 'RTL Updated Components' via the Shadcn CLI, as these changes are only for RTL compatibility. The 'Modified Components' have other customizations to consider.
 
 ### Modified Components
 
-- alert-dialog
-- dialog
-- scroll-area
-- sheet
-- sonner
-- separator
-- sidebar
+- alert-dialog, dialog, sheet: focus returns to the element that opened them when they close, also when they're opened from state instead of a trigger (`useFocusReturn` from `src/hooks/use-focus-return.tsx`).
+- sidebar: `SidebarTrigger` sets `aria-expanded`. `SidebarInset` renders a `div` instead of `main`, because each page renders its own `main`. Sub-menu icons inherit the text color.
+- sonner: reads the theme from the project's own `ThemeProvider` instead of `next-themes`, and shows toasts at the top center on mobile.
 
 ### RTL Updated Components
 
-- calendar
-- command
-- dropdown-menu
-- select
-- table
-- sidebar
-- switch
+- sheet: slides in from the edge it sits on in RTL (`rtl:` slide classes next to the CLI's `left` / `right` ones; the logical `slide-in-from-start` / `slide-in-from-end` don't work in a production build).
+- sidebar: the rail stays on the sidebar's inner edge in RTL (logical `-end-4` / `start-0` instead of `-right-4` / `left-0`), and the trigger icon is flipped in RTL.
+- dropdown-menu: the sub-menu chevron is flipped in RTL.
 
 **Notes:**
 
-- **Modified Components**: These have general updates, potentially including RTL adjustments.
-- **RTL Updated Components**: These have specific changes for RTL language support (e.g., layout, positioning).
 - For implementation details, check the source files in `src/components/ui/`.
 - All other Shadcn UI components in the project are standard and can be safely updated via the CLI.
+- `Tooltip` needs a `TooltipProvider` above it. The project mounts one in `src/main.tsx`.
+- `add sonner` adds `next-themes` to `package.json`. The project doesn't use it, so you can remove it.
+- `add sidebar` also updates `button`, `input`, `separator`, `sheet`, `skeleton` and `tooltip`, creates `src/hooks/use-mobile.ts` and appends sidebar CSS variables to `src/styles/index.css`. The project already has `src/hooks/use-mobile.tsx` and defines these variables in `src/styles/theme.css`, so discard both.
+- Don't run `shadcn migrate rtl` on these components. They are already RTL-ready, and the command adds duplicate `rtl:` classes.
 
 </details>
 

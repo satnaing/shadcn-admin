@@ -32,7 +32,7 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
       confirmText='Sign out'
       destructive
       handleConfirm={handleSignOut}
-      className='sm:max-w-sm'
+      className='data-[size=default]:sm:max-w-sm'
     />
   )
 }

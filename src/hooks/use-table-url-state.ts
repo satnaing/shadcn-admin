@@ -262,12 +262,13 @@ export function useTableUrlState(
   ) => {
     const currentPage = (search as SearchRecord)[pageKey]
     const pageNum = typeof currentPage === 'number' ? currentPage : defaultPage
-    if (pageCount > 0 && pageNum > pageCount) {
+    if (pageNum > Math.max(1, pageCount)) {
       navigate({
         replace: true,
         search: (prev) => ({
           ...(prev as SearchRecord),
-          [pageKey]: opts.resetTo === 'last' ? pageCount : undefined,
+          [pageKey]:
+            opts.resetTo === 'last' && pageCount > 0 ? pageCount : undefined,
         }),
       })
     }

@@ -177,7 +177,7 @@ export function DataTableBulkActions<TData extends RowData>({
           </Tooltip>
 
           <Separator
-            className='h-5'
+            className='data-[orientation=vertical]:h-5'
             orientation='vertical'
             aria-hidden='true'
           />
@@ -201,7 +201,7 @@ export function DataTableBulkActions<TData extends RowData>({
           </div>
 
           <Separator
-            className='h-5'
+            className='data-[orientation=vertical]:h-5'
             orientation='vertical'
             aria-hidden='true'
           />

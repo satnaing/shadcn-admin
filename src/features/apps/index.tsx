@@ -113,7 +113,7 @@ export function Apps() {
               <SelectTrigger className='w-36' aria-label='Filter by app type'>
                 <SelectValue>{appText.get(appType)}</SelectValue>
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position='popper' align='start'>
                 <SelectItem value='all'>All Apps</SelectItem>
                 <SelectItem value='connected'>Connected</SelectItem>
                 <SelectItem value='notConnected'>Not Connected</SelectItem>
@@ -127,7 +127,7 @@ export function Apps() {
                 <SlidersHorizontal size={18} />
               </SelectValue>
             </SelectTrigger>
-            <SelectContent align='end'>
+            <SelectContent position='popper' align='end'>
               <SelectItem value='asc'>
                 <div className='flex items-center gap-4'>
                   <ArrowUpAZ size={16} />

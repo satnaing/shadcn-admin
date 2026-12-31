@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 import { type NavigateFn } from '@/hooks/use-table-url-state'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { type Task } from '../data/schema'
 import { TasksProvider } from './tasks-provider'
 import { TasksTable } from './tasks-table'
@@ -79,9 +80,11 @@ function buildTasks(count: number): Task[] {
 
 async function renderTable(data: Task[] = TASKS) {
   return await render(
-    <TasksProvider>
-      <TasksTable data={data} />
-    </TasksProvider>
+    <TooltipProvider>
+      <TasksProvider>
+        <TasksTable data={data} />
+      </TasksProvider>
+    </TooltipProvider>
   )
 }
 

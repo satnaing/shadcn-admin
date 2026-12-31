@@ -26,7 +26,9 @@ export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
       />
     ),
     meta: {
-      className: cn('inset-s-0 z-10 rounded-tl-[inherit] max-md:sticky'),
+      className: cn(
+        'inset-s-0 z-10 rounded-tl-[inherit] max-md:sticky [&:has([role=checkbox])]:pe-2'
+      ),
     },
     cell: ({ row }) => (
       <Checkbox
