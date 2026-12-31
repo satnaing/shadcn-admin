@@ -1,20 +1,13 @@
 import { useState } from 'react'
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { sleep, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
 const formSchema = z.object({
@@ -51,30 +44,39 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-2', className)}
-        {...props}
-      >
-        <FormField
-          control={form.control}
-          name='email'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input placeholder='name@example.com' {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button className='mt-2' disabled={isLoading}>
-          Continue
-          {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
-        </Button>
-      </form>
-    </Form>
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      className={cn('grid gap-2', className)}
+      {...props}
+    >
+      <Controller
+        control={form.control}
+        name='email'
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor='forgot-password-email'>Email</FieldLabel>
+            <Input
+              {...field}
+              id='forgot-password-email'
+              placeholder='name@example.com'
+              aria-invalid={fieldState.invalid}
+              aria-describedby={
+                fieldState.invalid ? 'forgot-password-email-error' : undefined
+              }
+            />
+            {fieldState.invalid && (
+              <FieldError
+                id='forgot-password-email-error'
+                errors={[fieldState.error]}
+              />
+            )}
+          </Field>
+        )}
+      />
+      <Button className='mt-2' disabled={isLoading}>
+        Continue
+        {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
+      </Button>
+    </form>
   )
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MailPlus, Send } from 'lucide-react'
 import { showSubmittedData } from '@/lib/show-submitted-data'
@@ -14,13 +14,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { SelectDropdown } from '@/components/select-dropdown'
@@ -75,36 +73,45 @@ export function UsersInviteDialog({
             invitation. Assign a role to define their access level.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            id='user-invite-form'
-            onSubmit={form.handleSubmit(onSubmit)}
-            className='space-y-4'
-          >
-            <FormField
+        <form id='user-invite-form' onSubmit={form.handleSubmit(onSubmit)}>
+          <FieldGroup>
+            <Controller
               control={form.control}
               name='email'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type='email'
-                      placeholder='eg: john.doe@gmail.com'
-                      {...field}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor='user-invite-email'>Email</FieldLabel>
+                  <Input
+                    {...field}
+                    id='user-invite-email'
+                    type='email'
+                    placeholder='eg: john.doe@gmail.com'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? 'user-invite-email-error' : undefined
+                    }
+                  />
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='user-invite-email-error'
+                      errors={[fieldState.error]}
                     />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                  )}
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='role'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Role</FormLabel>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor='user-invite-role'>Role</FieldLabel>
                   <SelectDropdown
+                    id='user-invite-role'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? 'user-invite-role-error' : undefined
+                    }
                     defaultValue={field.value}
                     onValueChange={field.onChange}
                     placeholder='Select a role'
@@ -113,29 +120,44 @@ export function UsersInviteDialog({
                       value,
                     }))}
                   />
-                  <FormMessage />
-                </FormItem>
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='user-invite-role-error'
+                      errors={[fieldState.error]}
+                    />
+                  )}
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name='desc'
-              render={({ field }) => (
-                <FormItem className=''>
-                  <FormLabel>Description (optional)</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      className='resize-none'
-                      placeholder='Add a personal note to your invitation (optional)'
-                      {...field}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor='user-invite-desc'>
+                    Description (optional)
+                  </FieldLabel>
+                  <Textarea
+                    {...field}
+                    id='user-invite-desc'
+                    className='resize-none'
+                    placeholder='Add a personal note to your invitation (optional)'
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? 'user-invite-desc-error' : undefined
+                    }
+                  />
+                  {fieldState.invalid && (
+                    <FieldError
+                      id='user-invite-desc-error'
+                      errors={[fieldState.error]}
                     />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                  )}
+                </Field>
               )}
             />
-          </form>
-        </Form>
+          </FieldGroup>
+        </form>
         <DialogFooter className='gap-y-2'>
           <DialogClose asChild>
             <Button variant='outline'>Cancel</Button>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2, LogIn } from 'lucide-react'
@@ -10,13 +10,11 @@ import { useAuthStore } from '@/stores/auth-store'
 import { sleep, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 
@@ -82,69 +80,93 @@ export function UserAuthForm({
   }
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-3', className)}
-        {...props}
-      >
-        <FormField
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      className={cn('grid gap-3', className)}
+      {...props}
+    >
+      <FieldGroup>
+        <Controller
           control={form.control}
           name='email'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input placeholder='name@example.com' {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor='sign-in-email'>Email</FieldLabel>
+              <Input
+                {...field}
+                id='sign-in-email'
+                placeholder='name@example.com'
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? 'sign-in-email-error' : undefined
+                }
+              />
+              {fieldState.invalid && (
+                <FieldError
+                  id='sign-in-email-error'
+                  errors={[fieldState.error]}
+                />
+              )}
+            </Field>
           )}
         />
-        <FormField
-          control={form.control}
-          name='password'
-          render={({ field }) => (
-            <FormItem className='relative'>
-              <FormLabel>Password</FormLabel>
-              <FormControl>
-                <PasswordInput placeholder='********' {...field} />
-              </FormControl>
-              <FormMessage />
-              <Link
-                to='/forgot-password'
-                className='absolute inset-e-0 -top-0.5 text-sm font-medium text-muted-foreground hover:opacity-75'
-              >
-                Forgot password?
-              </Link>
-            </FormItem>
-          )}
-        />
-        <Button className='mt-2' disabled={isLoading}>
-          {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
-          Sign in
+        <div className='relative'>
+          <Controller
+            control={form.control}
+            name='password'
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor='sign-in-password'>Password</FieldLabel>
+                <PasswordInput
+                  {...field}
+                  id='sign-in-password'
+                  placeholder='********'
+                  aria-invalid={fieldState.invalid}
+                  aria-describedby={
+                    fieldState.invalid ? 'sign-in-password-error' : undefined
+                  }
+                />
+                {fieldState.invalid && (
+                  <FieldError
+                    id='sign-in-password-error'
+                    errors={[fieldState.error]}
+                  />
+                )}
+              </Field>
+            )}
+          />
+          <Link
+            to='/forgot-password'
+            className='absolute inset-e-0 -top-0.5 text-sm font-medium text-muted-foreground hover:opacity-75'
+          >
+            Forgot password?
+          </Link>
+        </div>
+      </FieldGroup>
+      <Button className='mt-2' disabled={isLoading}>
+        {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
+        Sign in
+      </Button>
+
+      <div className='relative my-2'>
+        <div className='absolute inset-0 flex items-center'>
+          <span className='w-full border-t' />
+        </div>
+        <div className='relative flex justify-center text-xs uppercase'>
+          <span className='bg-background px-2 text-muted-foreground'>
+            Or continue with
+          </span>
+        </div>
+      </div>
+
+      <div className='grid grid-cols-2 gap-2'>
+        <Button variant='outline' type='button' disabled={isLoading}>
+          <IconGithub className='h-4 w-4' /> GitHub
         </Button>
-
-        <div className='relative my-2'>
-          <div className='absolute inset-0 flex items-center'>
-            <span className='w-full border-t' />
-          </div>
-          <div className='relative flex justify-center text-xs uppercase'>
-            <span className='bg-background px-2 text-muted-foreground'>
-              Or continue with
-            </span>
-          </div>
-        </div>
-
-        <div className='grid grid-cols-2 gap-2'>
-          <Button variant='outline' type='button' disabled={isLoading}>
-            <IconGithub className='h-4 w-4' /> GitHub
-          </Button>
-          <Button variant='outline' type='button' disabled={isLoading}>
-            <IconFacebook className='h-4 w-4' /> Facebook
-          </Button>
-        </div>
-      </form>
-    </Form>
+        <Button variant='outline' type='button' disabled={isLoading}>
+          <IconFacebook className='h-4 w-4' /> Facebook
+        </Button>
+      </div>
+    </form>
   )
 }
