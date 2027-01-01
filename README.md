@@ -60,11 +60,23 @@ If you want to update components using the Shadcn CLI (e.g., `npx shadcn@latest 
 
 **Routing:** [TanStack Router](https://tanstack.com/router/latest)
 
+**Data Fetching:** [TanStack Query](https://tanstack.com/query/latest)
+
+**Tables:** [TanStack Table](https://tanstack.com/table/latest)
+
+**Forms:** [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/)
+
+**State:** [Zustand](https://zustand.docs.pmnd.rs/)
+
+**Charts:** [Recharts](https://recharts.org/)
+
 **Type Checking:** [TypeScript](https://www.typescriptlang.org/)
 
 **Linting/Formatting:** [ESLint](https://eslint.org/) & [Prettier](https://prettier.io/)
 
-**Icons:** [Lucide Icons](https://lucide.dev/icons/), [Tabler Icons](https://tabler.io/icons) (Brand icons only)
+**Testing:** [Vitest](https://vitest.dev/) (browser mode, Playwright)
+
+**Icons:** [Lucide Icons](https://lucide.dev/icons/) (brand icons adapted from [Tabler Icons](https://tabler.io/icons))
 
 ## Run Locally
 
@@ -91,6 +103,15 @@ Start the server
 ```bash
   pnpm run dev
 ```
+
+Run the tests (they run in Chromium: install it once first)
+
+```bash
+  pnpm test:browser:install
+  pnpm test
+```
+
+`pnpm test:watch` reruns them as you edit, `pnpm test:ui` opens Vitest's UI.
 
 ## Sponsoring this project ❤️
 

@@ -58,11 +58,13 @@ Thank you for considering contributing to **shadcn-admin**! Every contribution i
 - Ensure your code is **type-safe** with **TypeScript**.
 - Maintain consistency with the existing code structure.
 
-> **Tips!** Before submitting your changes, run the following commands:
+> **Tips!** Before submitting your changes, run the same checks as CI:
 
 ```bash
-pnpm lint && pnpm format && pnpm knip && pnpm build
+pnpm lint && pnpm format:check && pnpm test && pnpm build
 ```
+
+`pnpm format` fixes formatting. The tests run in Chromium: install it once with `pnpm test:browser:install`. `pnpm knip` (unused files and dependencies) is optional.
 
 ---
 
