@@ -6,7 +6,7 @@ Admin Dashboard UI crafted with Shadcn and Vite. Built with responsiveness and a
 
 I've been creating dashboard UIs at work and for my personal projects. I always wanted to make a reusable collection of dashboard UI for future projects; and here it is now. While I've created a few custom components, some of the code is directly adapted from ShadcnUI examples.
 
-> This is not a starter project (template) though. I'll probably make one in the future.
+> Feel free to use it as a template for your own projects.
 
 ## Features
 
@@ -92,7 +92,7 @@ Go to the project directory
   cd shadcn-admin
 ```
 
-Install dependencies (pnpm 10 or newer)
+Install dependencies (a recent pnpm 10 or newer: it switches to the version `package.json` pins)
 
 ```bash
   pnpm install
@@ -104,7 +104,7 @@ Start the server
   pnpm run dev
 ```
 
-Run the tests (they run in Chromium: install it once first)
+Run the tests (they run in Chromium: install it once first; on Linux this also installs system libraries and asks for sudo)
 
 ```bash
   pnpm test:browser:install
