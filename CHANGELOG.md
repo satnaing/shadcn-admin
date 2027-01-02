@@ -1,3 +1,40 @@
+## v3.0.0 (2027-01-02)
+
+### BREAKING CHANGE
+
+- src/components/ui/form.tsx is removed. Forms that
+import @/components/ui/form need it re-added (shadcn add form) or
+moved to Field. SelectDropdown no longer wraps its trigger in
+FormControl: pass id and aria-invalid instead.
+
+### Feat
+
+- **layout**: highlight a closed sidebar group that holds the current page (#374)
+
+### Fix
+
+- **a11y**: give every page one h1 (#386)
+- **chats**: show the remove button's focus ring for keyboard users only (#384)
+- **ui**: focus the main content when a dialog's opener is gone (#383)
+- **chats**: keep focus in place after removing a picked person (#382)
+- **sonner**: show toasts at the top on small screens (#379)
+- **ui**: return focus to the opener when a dialog closes (#375)
+- **data-table**: keep the page when the search only gains spaces (#377)
+- **chats**: stop the composer reloading and fix the mobile focus order (#376)
+- **settings**: fit the theme cards on small screens (#373)
+- **data-table**: ignore spaces around the table search text (#372)
+- **settings**: let the appearance form keep the system theme (#369)
+- **data-table**: keep table filters in sync with the url on back and forward (#368)
+- **a11y**: name icon buttons and selects (#367)
+- **a11y**: give help center and error pages a skip link target (#365)
+- **data-table**: keep the bulk actions toolbar off the pagination (#366)
+- **layout**: keep the sidebar item active when the URL has a hash (#364)
+
+### Refactor
+
+- **forms**: move forms to Field and Controller (#389)
+- **ui**: re-sync components with new-york-v4 and official RTL (#385)
+
 ## v2.3.0 (2026-12-29)
 
 ### Feat
